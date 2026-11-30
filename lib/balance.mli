@@ -30,3 +30,8 @@ val to_string : t -> string
 (** [to_string b] is the text printed by the [balances] command: one line per
     person in the order of [b] describing how much money they owe or are owed.
     Returns ["No travelers yet."] if [b] has no people. *)
+
+val person_to_string : t -> Types.person -> (string, string) result
+(** [person_to_string b p] represents the text printed by the [balance NAME]
+    command for person [p], either ["p is owed $X"], ["p owes $X"], or
+    ["p is settled up"]. Returns [Error msg] if [p] is not in [b]. *)

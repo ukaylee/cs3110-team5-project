@@ -101,6 +101,18 @@ let test_balances _ =
   | Command.Balances -> ()
   | _ -> assert_failure "Expected Balances"
 
+let test_balance_of _ =
+  match parse "balance Kaylee" with
+  | Command.Balance_of "Kaylee" -> ()
+  | _ -> assert_failure "Expected Balance_of Kaylee"
+
+let test_balance_no_name _ =
+  assert_bool "expected Error" (Result.is_error (Command.parse "balance"))
+
+let test_balance_usage _ =
+  assert_bool "no name" (Result.is_error (Command.parse "balance"));
+  assert_bool "two names" (Result.is_error (Command.parse "balance Amy Sandy"))
+
 let test_help _ =
   match parse "help" with
   | Command.Help -> ()

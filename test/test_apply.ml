@@ -306,6 +306,18 @@ let test_apply_balances _ =
   assert_contains message "Sandy";
   assert_contains message "50.00"
 
+let test_apply_balance_of _ =
+  let session = apply_expense_session () in
+  let updated, message = apply_ok session (Command.Balance_of "Sandy") in
+  assert_equal "Sandy owes $50.00" message;
+  assert_equal
+    (Trip.expenses (Session.trip session))
+    (Trip.expenses (Session.trip updated))
+
+let test_apply_balance_of_unknown _ =
+  expect_error
+    (Session.apply (apply_expense_session ()) (Command.Balance_of "Zed"))
+
 let test_apply_settle _ =
   let session = apply_expense_session () in
   let _, message = apply_ok session Command.Settle in

@@ -37,6 +37,7 @@ Blank lines between commands are ignored and produce no output.
     delete-payment ID
     payments
     balances
+    balance NAME
     settle
     budget CATEGORY AMOUNT
     report

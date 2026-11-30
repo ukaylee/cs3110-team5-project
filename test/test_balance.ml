@@ -126,6 +126,21 @@ let misc_tests =
     ( "to_string with no travelers" >:: fun _ ->
       assert_equal ~printer:Fun.id "No travelers yet."
         (Balance.to_string (Balance.compute [] [])) );
+    ( "person_to_string for owed, owing, and settled" >:: fun _ ->
+      let b =
+        Balance.compute abc
+          [ expense ~payer:"Amy" ~total:1500 [ ("Sandy", 1500) ] ]
+      in
+      assert_equal (Ok "Amy is owed $15.00") (Balance.person_to_string b "Amy");
+      assert_equal (Ok "Sandy owes $15.00") (Balance.person_to_string b "Sandy");
+      assert_equal (Ok "Kaylee is settled up")
+        (Balance.person_to_string b "Kaylee") );
+    ( "person_to_string for a non-traveler" >:: fun _ ->
+      let b = Balance.compute abc [] in
+      assert_bool "expected Error"
+        (Result.is_error (Balance.person_to_string b "Zed"));
+      assert_bool "case-sensitive"
+        (Result.is_error (Balance.person_to_string b "amy")) );
   ]
 
 let tests = "balance tests" >::: compute_tests @ misc_tests
