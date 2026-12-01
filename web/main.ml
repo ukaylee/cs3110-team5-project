@@ -1,7 +1,7 @@
-open Js_of_ocaml
+open Trip_tab
 
 let main () =
-  let title = Dom_html.getElementById "title" in
-  title##.textContent := Js.some (Js.string "Trip Tab")
+  let trip = Web_session.trip () in
+  Dom_helpers.set_text "title" (Trip.name trip)
 
 let () = main ()
