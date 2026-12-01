@@ -173,6 +173,8 @@ let apply session command =
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Save _ ->
+      Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
       Ok
         ( session,
@@ -191,6 +193,7 @@ let apply session command =
               "  settle";
               "  budget CATEGORY AMOUNT";
               "  report";
+              "  save [FILE]";
               "  help";
               "  quit";
             ] )

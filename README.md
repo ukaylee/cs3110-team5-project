@@ -57,6 +57,7 @@ dune runtest
 | `settle` | Calculate settlement payments |
 | `budget CATEGORY AMOUNT` | Set a category budget |
 | `report` | Generate an expense report |
+| `save` | Saves the trip | 
 | `help` | Display available commands |
 | `quit` | Exit the application |
 
