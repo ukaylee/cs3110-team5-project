@@ -31,9 +31,13 @@ let create_trip () =
   show_dashboard ()
 
 let init () =
-  Dom_helpers.on_click "new-trip" (fun () -> Navigation.set Navigation.NewTrip);
+  Dom_helpers.on_click "new-trip" (fun () ->
+      Dom_helpers.hide "welcome-error";
+      Navigation.set Navigation.NewTrip);
 
   Dom_helpers.on_click "back-to-welcome" (fun () ->
+      Dom_helpers.hide "new-trip-error";
+      Dom_helpers.hide "welcome-error";
       Navigation.set Navigation.Welcome);
 
   Dom_helpers.on_click "create-trip" create_trip;
