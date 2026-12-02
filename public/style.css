@@ -6,6 +6,8 @@
   --color-sage: #afbbb6;
   --color-accent: #b97d5c;
   --color-accent-dark: #995b3d;
+  --color-accent-darker: #814a30;
+  --color-sage-dark: #9eada6;
   --color-text: #262626;
   --color-muted: #626c67;
   --color-border: #d5ddda;
@@ -63,7 +65,7 @@ button {
 }
 
 button:hover {
-  background-color: #814a30;
+  background-color: var(--color-accent-darker);
 }
 
 button:disabled {
@@ -77,7 +79,7 @@ button:disabled {
 }
 
 .button-secondary:hover {
-  background-color: #9eada6;
+  background-color: var(--color-sage-dark);
 }
 
 .button-outline {
