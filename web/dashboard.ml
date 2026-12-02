@@ -1,4 +1,5 @@
 open Trip_tab
+open Js_of_ocaml
 
 let refresh () =
   let trip = Web_session.trip () in
@@ -45,24 +46,26 @@ let select_panel panel =
 
 (* button handler for save trip *)
 let handle_save () =
-  Dom_helpers.hide "trip-error";
   match Web_storage.save (Web_session.trip ()) with
   | Ok () -> ()
-  | Error msg ->
-      Dom_helpers.set_text "trip-error" msg;
-      Dom_helpers.show "trip-error"
+  | Error msg -> Dom_html.window##alert (Js.string msg)
 
 let handle_load () =
-  Dom_helpers.hide "trip-error";
-  Web_storage.load (fun result ->
-      match result with
-      | Error msg ->
-          Dom_helpers.set_text "trip-error" msg;
-          Dom_helpers.show "trip-error"
-      | Ok trip ->
-          Web_session.set (Session.create trip);
-          refresh ();
-          select_panel Navigation.AddTraveler)
+  let confirmed =
+    Js.to_bool
+      (Dom_html.window##confirm
+         (Js.string
+            "Loading another trip will replace your current trip. Any unsaved \
+             changes will be lost. Do you want to continue?"))
+  in
+  if confirmed then
+    Web_storage.load (fun result ->
+        match result with
+        | Error msg -> Dom_html.window##alert (Js.string msg)
+        | Ok trip ->
+            Web_session.set (Session.create trip);
+            refresh ();
+            select_panel Navigation.AddTraveler)
 
 let init () =
   Dom_helpers.on_click "save-trip" handle_save;
