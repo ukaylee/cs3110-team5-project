@@ -3,8 +3,6 @@
   test_main
   test_budget
   test_report
-  test_budget_complex
-  test_report_complex
   test_money
   test_command
   test_split

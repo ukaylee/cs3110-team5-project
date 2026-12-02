@@ -1,44 +1,57 @@
 open OUnit2
 open Trip_tab
 
-(** [money dollars] parses a valid dollar amount for use in these tests. *)
-let money dollars =
-  match Money.of_string dollars with
+(** [money text] converts a valid test amount to money. *)
+let money text =
+  match Money.of_string text with
   | Some amount -> amount
-  | None -> assert_failure ("Invalid test amount: " ^ dollars)
+  | None -> assert_failure ("Invalid test amount: " ^ text)
 
-(** [expense ...] constructs a valid test expense or fails with its reason. *)
-let expense ~id ~description ~payer ~category ~total ~shares =
-  match Expense.make ~id ~description ~payer ~category ~total ~shares with
-  | Ok expense -> expense
-  | Error message -> assert_failure ("Invalid test expense: " ^ message)
+(** [expense id payer category total shares] constructs a valid expense. *)
+let expense id payer category total shares =
+  match
+    Expense.make ~id
+      ~description:("Expense " ^ string_of_int id)
+      ~payer ~category ~total:(money total)
+      ~shares:(List.map (fun (person, amount) -> (person, money amount)) shares)
+  with
+  | Ok value -> value
+  | Error message -> assert_failure message
 
-(** [set budgets category amount] sets a budget or fails the test. *)
-let set budgets category amount =
-  match Budget.set budgets category amount with
+(** [set_category budgets category amount mode] sets a category budget in a test
+    fixture. *)
+let set_category budgets category amount mode =
+  match Budget.set_category budgets category (money amount) mode with
   | Ok updated -> updated
   | Error message -> assert_failure message
 
-(** [test_category_totals _] checks aggregation across multiple expenses and
-    confirms that categories with no expenses still appear with zero totals. *)
-let test_category_totals _ =
+(** [set_person budgets person amount mode] sets a person budget in a test
+    fixture. *)
+let set_person budgets person amount mode =
+  match Budget.set_person budgets person (money amount) mode with
+  | Ok updated -> updated
+  | Error message -> assert_failure message
+
+(** [test_totals _] checks category and person totals independently of the
+    person who paid and includes zero totals. *)
+let test_totals _ =
   let expenses =
     [
-      expense ~id:1 ~description:"Taxi" ~payer:"Amy" ~category:Types.Travel
-        ~total:(money "30.00")
-        ~shares:[ ("Amy", money "30.00") ];
-      expense ~id:2 ~description:"Train" ~payer:"Sandy" ~category:Types.Travel
-        ~total:(money "12.50")
-        ~shares:[ ("Sandy", money "12.50") ];
-      expense ~id:3 ~description:"Lunch" ~payer:"Amy" ~category:Types.Dining
-        ~total:(money "18.25")
-        ~shares:[ ("Amy", money "18.25") ];
+      expense 1 "Amy" Types.Travel "30.00"
+        [ ("Amy", "10.00"); ("Sandy", "20.00") ];
+      expense 2 "Sandy" Types.Travel "12.50" [ ("Amy", "12.50") ];
+      expense 3 "Amy" Types.Dining "18.25"
+        [ ("Amy", "8.25"); ("Sandy", "10.00") ];
     ]
   in
-  let actual =
+  let categories =
     Report.totals_by_category expenses
     |> List.map (fun (category, amount) ->
         (Types.category_to_string category, Money.to_string amount))
+  in
+  let people =
+    Report.totals_by_person [ "Sandy"; "Amy"; "Kaylee" ] expenses
+    |> List.map (fun (person, amount) -> (person, Money.to_string amount))
   in
   assert_equal
     [
@@ -48,186 +61,150 @@ let test_category_totals _ =
       ("shopping", "0.00");
       ("other", "0.00");
     ]
-    actual;
+    categories;
   assert_equal
-    [
-      ("travel", "0.00");
-      ("lodging", "0.00");
-      ("dining", "0.00");
-      ("shopping", "0.00");
-      ("other", "0.00");
-    ]
-    (Report.totals_by_category []
-    |> List.map (fun (category, amount) ->
-        (Types.category_to_string category, Money.to_string amount)))
-
-(** [test_person_totals _] checks that assigned shares are accumulated for each
-    requested person, preserve traveler order, and give nonparticipants zero. *)
-let test_person_totals _ =
-  let expenses =
-    [
-      expense ~id:1 ~description:"Ride" ~payer:"Amy" ~category:Types.Travel
-        ~total:(money "30.00")
-        ~shares:[ ("Amy", money "10.00"); ("Jennifer", money "20.00") ];
-      expense ~id:2 ~description:"Lunch" ~payer:"Sandy" ~category:Types.Dining
-        ~total:(money "12.00")
-        ~shares:[ ("Sandy", money "5.00"); ("Amy", money "7.00") ];
-    ]
-  in
-  let actual =
-    Report.totals_by_person [ "Amy"; "Jennifer"; "Sandy"; "Kaylee" ] expenses
-    |> List.map (fun (person, amount) -> (person, Money.to_string amount))
-  in
-  assert_equal
-    [
-      ("Amy", "17.00");
-      ("Jennifer", "20.00");
-      ("Sandy", "5.00");
-      ("Kaylee", "0.00");
-    ]
-    actual;
+    [ ("Sandy", "30.00"); ("Amy", "30.75"); ("Kaylee", "0.00") ]
+    people;
   assert_equal [] (Report.totals_by_person [] expenses)
 
-(** [test_report_shows_each_budget_status _] checks that the rendered report
-    includes category totals and every budget-status message. *)
-let test_report_shows_each_budget_status _ =
+(** [test_full_report _] checks the complete output for category and person
+    budgets with hard, soft, unbudgeted, warning, and overage cases. *)
+let test_full_report _ =
   let expenses =
     [
-      expense ~id:1 ~description:"Train" ~payer:"Amy" ~category:Types.Travel
-        ~total:(money "40.00")
-        ~shares:[ ("Amy", money "40.00") ];
-      expense ~id:2 ~description:"Hotel" ~payer:"Amy" ~category:Types.Lodging
-        ~total:(money "85.00")
-        ~shares:[ ("Amy", money "85.00") ];
-      expense ~id:3 ~description:"Lunch" ~payer:"Amy" ~category:Types.Dining
-        ~total:(money "95.00")
-        ~shares:[ ("Amy", money "95.00") ];
-      expense ~id:4 ~description:"Souvenirs" ~payer:"Amy"
-        ~category:Types.Shopping ~total:(money "101.00")
-        ~shares:[ ("Amy", money "101.00") ];
-      expense ~id:5 ~description:"Miscellaneous" ~payer:"Amy"
-        ~category:Types.Other ~total:(money "20.00")
-        ~shares:[ ("Amy", money "20.00") ];
+      expense 1 "Amy" Types.Travel "200.00" [ ("Amy", "200.00") ];
+      expense 2 "Jennifer" Types.Lodging "170.00" [ ("Jennifer", "170.00") ];
+      expense 3 "Sandy" Types.Dining "95.00" [ ("Sandy", "95.00") ];
+      expense 4 "Kaylee" Types.Shopping "110.00" [ ("Kaylee", "110.00") ];
+      expense 5 "Elizabeth" Types.Other "25.00" [ ("Elizabeth", "25.00") ];
     ]
   in
   let budgets =
-    Budget.empty |> fun budgets ->
-    set budgets Types.Travel (money "100.00") |> fun budgets ->
-    set budgets Types.Lodging (money "100.00") |> fun budgets ->
-    set budgets Types.Dining (money "100.00") |> fun budgets ->
-    set budgets Types.Shopping (money "100.00")
+    set_category Budget.empty Types.Travel "250.00" Budget.Hard
+    |> fun budgets ->
+    set_category budgets Types.Lodging "200.00" Budget.Soft |> fun budgets ->
+    set_category budgets Types.Dining "100.00" Budget.Soft |> fun budgets ->
+    set_category budgets Types.Shopping "100.00" Budget.Soft |> fun budgets ->
+    set_person budgets "Amy" "250.00" Budget.Soft |> fun budgets ->
+    set_person budgets "Jennifer" "170.00" Budget.Hard |> fun budgets ->
+    set_person budgets "Sandy" "110.00" Budget.Soft |> fun budgets ->
+    set_person budgets "Kaylee" "100.00" Budget.Soft
   in
-  let report = Report.format_report [ "Amy" ] expenses budgets in
+  let actual =
+    Report.format_report
+      [ "Amy"; "Jennifer"; "Sandy"; "Kaylee"; "Elizabeth" ]
+      expenses budgets
+  in
   let expected =
     String.concat "\n"
       [
-        "EXPENSE REPORT";
-        "Spending by category: ";
-        "| travel: spending ~ $40.00 [WITHIN BUDGET - $60.00 until budget \
-         reached]";
-        "| lodging: spending ~ $85.00 [FAST APPROACHING - $15.00 until budget \
-         reached (15% of budget remaining)]";
-        "| dining: spending ~ $95.00 [CUTTING IT CLOSE - $5.00 until budget \
-         reached (5% of budget remaining)]";
-        "| shopping: spending ~ $101.00 [OVERBUDGET by $1.00]";
-        "| other: spending ~ $20.00 [no budget set for category]";
+        "TRIP EXPENSE REPORT";
+        "===================";
         "";
-        "Spending by person: ";
-        "| Amy: $341.00";
+        "SPENDING BY CATEGORY";
+        "-----------------";
+        "[Travel]\n\
+        \  Spent     $200.00\n\
+        \  Budget    $250.00 (HARD)\n\
+        \  Status    WITHIN BUDGET - $50.00 left";
+        "";
+        "[Lodging]\n\
+        \  Spent     $170.00\n\
+        \  Budget    $200.00 (SOFT)\n\
+        \  Status    APPROACHING LIMIT - $30.00 remaining";
+        "";
+        "[Dining]\n\
+        \  Spent     $95.00\n\
+        \  Budget    $100.00 (SOFT)\n\
+        \  Status    URGENT - only $5.00 remaining";
+        "";
+        "[Shopping]\n\
+        \  Spent     $110.00\n\
+        \  Budget    $100.00 (SOFT)\n\
+        \  Status    OVERBUDGET by $10.00";
+        "";
+        "[Other]\n  Spent     $25.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "ASSIGNED SHARES BY TRAVELER";
+        "---------------------------";
+        "Amy ~\n\
+        \  Share     $200.00\n\
+        \  Budget    $250.00 (SOFT)\n\
+        \  Status    WITHIN BUDGET - $50.00 left";
+        "";
+        "Jennifer ~\n\
+        \  Share     $170.00\n\
+        \  Budget    $170.00 (HARD)\n\
+        \  Status    WITHIN BUDGET - $0.00 left";
+        "";
+        "Sandy ~\n\
+        \  Share     $95.00\n\
+        \  Budget    $110.00 (SOFT)\n\
+        \  Status    APPROACHING LIMIT - $15.00 remaining";
+        "";
+        "Kaylee ~\n\
+        \  Share     $110.00\n\
+        \  Budget    $100.00 (SOFT)\n\
+        \  Status    OVERBUDGET by $10.00";
+        "";
+        "Elizabeth ~\n  Share     $25.00\n  Budget    Not set\n  Status    N/A";
+        "";
       ]
   in
-  assert_equal expected report
+  assert_equal ~printer:(fun text -> text) expected actual
 
-(** [test_empty_report _] checks that an empty trip report still lists all
-    categories with zero spending and handles having no travelers. *)
+(** [test_empty_report _] checks the full report when there are no expenses,
+    budgets, or travelers. *)
 let test_empty_report _ =
-  let report = Report.format_report [] [] Budget.empty in
+  let actual = Report.format_report [] [] Budget.empty in
   let expected =
     String.concat "\n"
       [
-        "EXPENSE REPORT";
-        "Spending by category: ";
-        "| travel: spending ~ $0.00 [no budget set for category]";
-        "| lodging: spending ~ $0.00 [no budget set for category]";
-        "| dining: spending ~ $0.00 [no budget set for category]";
-        "| shopping: spending ~ $0.00 [no budget set for category]";
-        "| other: spending ~ $0.00 [no budget set for category]";
+        "TRIP EXPENSE REPORT";
+        "===================";
         "";
-        "Spending by person: ";
+        "SPENDING BY CATEGORY";
+        "-----------------";
+        "[Travel]\n  Spent     $0.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "[Lodging]\n  Spent     $0.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "[Dining]\n  Spent     $0.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "[Shopping]\n  Spent     $0.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "[Other]\n  Spent     $0.00\n  Budget    Not set\n  Status    N/A";
+        "";
+        "ASSIGNED SHARES BY TRAVELER";
+        "---------------------------";
       ]
   in
-  assert_equal expected report
+  assert_equal ~printer:(fun text -> text) expected actual
 
-(** [test_report_separates_payers_from_shares _] checks that the person section
-    reports assigned shares rather than the amounts paid upfront. *)
-let test_report_separates_payers_from_shares _ =
-  let expenses =
-    [
-      expense ~id:1 ~description:"Dinner" ~payer:"Amy"
-        ~category:Types.Dining ~total:(money "30.00")
-        ~shares:[ ("Amy", money "10.00"); ("Sandy", money "20.00") ];
-      expense ~id:2 ~description:"Taxi" ~payer:"Sandy"
-        ~category:Types.Travel ~total:(money "12.00")
-        ~shares:[ ("Amy", money "7.00"); ("Sandy", money "5.00") ];
-    ]
+(** [test_person_budget_without_expenses _] checks that a configured person
+    appears at zero assigned shares and that exact zero is at a hard limit. *)
+let test_person_budget_without_expenses _ =
+  let budgets = set_person Budget.empty "Amy" "0.00" Budget.Hard in
+  let actual = Report.format_report [ "Amy" ] [] budgets in
+  let expected_suffix =
+    "Amy ~\n\
+    \  Share     $0.00\n\
+    \  Budget    $0.00 (HARD)\n\
+    \  Status    WITHIN BUDGET - $0.00 left\n"
   in
-  let report = Report.format_report [ "Sandy"; "Amy"; "Jennifer" ] expenses Budget.empty in
-  let expected =
-    String.concat "\n"
-      [
-        "EXPENSE REPORT";
-        "Spending by category: ";
-        "| travel: spending ~ $12.00 [no budget set for category]";
-        "| lodging: spending ~ $0.00 [no budget set for category]";
-        "| dining: spending ~ $30.00 [no budget set for category]";
-        "| shopping: spending ~ $0.00 [no budget set for category]";
-        "| other: spending ~ $0.00 [no budget set for category]";
-        "";
-        "Spending by person: ";
-        "| Sandy: $25.00";
-        "| Amy: $17.00";
-        "| Jennifer: $0.00";
-      ]
-  in
-  assert_equal expected report
-
-(** [test_report_zero_budget _] checks that a zero-dollar budget is shown as a
-    configured budget and that spending one cent exceeds it. *)
-let test_report_zero_budget _ =
-  let budgets = set Budget.empty Types.Other Money.zero in
-  let expense =
-    expense ~id:1 ~description:"Fee" ~payer:"Amy" ~category:Types.Other
-      ~total:(money "0.01") ~shares:[ ("Amy", money "0.01") ]
-  in
-  let report = Report.format_report [ "Amy" ] [ expense ] budgets in
-  let expected =
-    String.concat "\n"
-      [
-        "EXPENSE REPORT";
-        "Spending by category: ";
-        "| travel: spending ~ $0.00 [no budget set for category]";
-        "| lodging: spending ~ $0.00 [no budget set for category]";
-        "| dining: spending ~ $0.00 [no budget set for category]";
-        "| shopping: spending ~ $0.00 [no budget set for category]";
-        "| other: spending ~ $0.01 [OVERBUDGET by $0.01]";
-        "";
-        "Spending by person: ";
-        "| Amy: $0.01";
-      ]
-  in
-  assert_equal expected report
+  let start = String.length actual - String.length expected_suffix in
+  assert_bool "report includes zero-share traveler and zero hard budget"
+    (start >= 0
+    && String.sub actual start (String.length expected_suffix) = expected_suffix
+    )
 
 let suite =
-  "Report tests"
+  "Complex report tests"
   >::: [
-         "category totals" >:: test_category_totals;
-         "person totals" >:: test_person_totals;
-         "all budget statuses in report"
-         >:: test_report_shows_each_budget_status;
+         "totals" >:: test_totals;
+         "complete report" >:: test_full_report;
          "empty report" >:: test_empty_report;
-         "report uses shares and traveler order"
-         >:: test_report_separates_payers_from_shares;
-         "zero budget report" >:: test_report_zero_budget;
+         "zero-share traveler" >:: test_person_budget_without_expenses;
        ]
 
 let () = run_test_tt_main suite

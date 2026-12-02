@@ -324,7 +324,8 @@ let test_apply_set_budget _ =
   in
   assert_equal (Some 10000)
     (Option.map Money.to_cents
-       (Budget.get (Trip.budget_state (Session.trip updated)) Types.Dining));
+       (Budget.get_category_amount
+          (Trip.budget_state (Session.trip updated)) Types.Dining));
   assert_contains message "Budget"
 
 let test_apply_set_budget_negative _ =
@@ -336,8 +337,8 @@ let test_apply_report _ =
   let session = apply_expense_session () in
   let updated, report = apply_ok session Command.Report in
   assert_contains report "EXPENSE REPORT";
-  assert_contains report "Spending by category";
-  assert_contains report "Spending by person";
+  assert_contains report "SPENDING BY CATEGORY";
+  assert_contains report "ASSIGNED SHARES BY TRAVELER";
   assert_contains report "Amy";
   assert_equal
     (Trip.expenses (Session.trip session))
