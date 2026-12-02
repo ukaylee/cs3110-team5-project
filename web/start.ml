@@ -5,6 +5,17 @@ let show_dashboard () =
   Dashboard.refresh ();
   Dashboard.select_panel Navigation.Example
 
+let open_saved_trip () =
+  Dom_helpers.hide "welcome-error";
+  Web_storage.load (fun result ->
+      match result with
+      | Error msg ->
+          Dom_helpers.set_text "welcome-error" msg;
+          Dom_helpers.show "welcome-error"
+      | Ok trip ->
+          Web_session.set (Session.create trip);
+          show_dashboard ())
+
 let create_trip () =
   let input =
     Dom_html.getElementById_coerce "new-trip-name" Dom_html.CoerceTo.input
@@ -26,5 +37,6 @@ let init () =
       Navigation.set Navigation.Welcome);
 
   Dom_helpers.on_click "create-trip" create_trip;
+  Dom_helpers.on_click "open-saved-trip" open_saved_trip;
 
   Navigation.set Navigation.Welcome

@@ -19,10 +19,16 @@ let load callback =
                   (fun () ->
                     Lwt.map
                       (fun contents ->
-                        callback (Storage.of_string (Js.to_string contents)))
+                        match Storage.of_string (Js.to_string contents) with
+                        | Ok trip -> callback (Ok trip)
+                        | Error _ ->
+                            callback
+                              (Error "Please select a valid Trip Tab save file."))
                       (Js_of_ocaml_lwt.File.readAsText file))
                   (fun _ ->
-                    callback (Error "Unable to read the selected file.");
+                    callback
+                      (Error
+                         "Unable to read the selected file. Please try again.");
                     Lwt.return_unit)));
         Js._true);
 
