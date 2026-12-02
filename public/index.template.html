@@ -33,8 +33,21 @@
       </section>
 
       <section id="dashboard-screen" hidden>
-        <section class="trip-summary">
-          <!-- Summary statistics -->
+        <section class="trip-summary card">
+          <div class="summary-stat">
+            <span class="summary-label">TOTAL SPENT</span>
+            <span id="total-spent" class="summary-value">$0.00</span>
+          </div>
+
+          <div class="summary-stat">
+            <span class="summary-label">TRAVELERS</span>
+            <span id="traveler-count" class="summary-value">0</span>
+          </div>
+
+          <div class="summary-stat">
+            <span class="summary-label">EXPENSES</span>
+            <span id="expense-count" class="summary-value">0</span>
+          </div>
         </section>
 
         <div class="dashboard-content">
