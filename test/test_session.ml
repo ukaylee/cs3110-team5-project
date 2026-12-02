@@ -277,7 +277,7 @@ let test_set_budget _ =
   in
   let budgets = Trip.budget_state (Session.trip updated) in
   assert_equal (Some 10000)
-    (Option.map Money.to_cents (Budget.get budgets Types.Dining))
+    (Option.map Money.to_cents (Budget.get_category_amount budgets Types.Dining))
 
 let test_update_budget _ =
   let session = make_session () in
@@ -289,7 +289,7 @@ let test_update_budget _ =
   in
   let budgets = Trip.budget_state (Session.trip updated) in
   assert_equal (Some 20000)
-    (Option.map Money.to_cents (Budget.get budgets Types.Dining))
+    (Option.map Money.to_cents (Budget.get_category_amount budgets Types.Dining))
 
 let test_negative_budget _ =
   let session = make_session () in

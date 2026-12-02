@@ -1,4 +1,20 @@
-(** Represents per-category spending limits. *)
+(** Represents per-category and per-person spending limits. *)
+
+(** [Soft] budgets permit spending beyond the limit. As spending approaches a
+    category or person budget, comparisons will report [Preliminary_warning] and
+    [Urgent_warning]. [Hard] budgets cause [validate_hard_limits] to return
+    [Error] to reject an expense list when category spending or a person's total
+    assigned shares exceed applicable limits. Spending comparisons for [Hard]
+    limits report either [Within_budget] or [Overbudget] instead of approaching
+    budget warnings, unlike with [Soft] limits. *)
+type mode =
+  | Soft
+  | Hard
+
+type limit = {
+  amount : Money.t;
+  mode : mode;
+}
 
 type t
 
@@ -16,24 +32,69 @@ type status =
       Money.t (* The amount of money by which spending exceeds the budget *)
 
 val empty : t
-(** [empty] is the overall budget when no category has a spending limit. *)
+(** [empty] is the overall budget when no category or person has a spending
+    limit. *)
 
-val get : t -> Types.category -> Money.t option
-(** [get budgets category] returns the budget for [category] according to
-    [budgets], if one exists. Returns None if there is no budget for [category].
+val get_category_limit : t -> Types.category -> limit option
+(** [get_category_limit budgets category] returns the complete budget setting
+    details for [category], specifically its amount and mode, if one exists. *)
+
+val get_person_limit : t -> Types.person -> limit option
+(** [get_person_limit budgets person] returns the complete budget setting
+    details for [String.trim person], specifically its amount and mode, or
+    [None] if no such budget exists. *)
+
+val get_category_amount : t -> Types.category -> Money.t option
+(** [get_category_amount budgets category] returns the budget for [category]
+    according to [budgets], if one exists. Returns None if there is no budget
+    for [category]. *)
+
+val get_person_amount : t -> Types.person -> Money.t option
+(** [get_person_amount budgets person] returns the budget for
+    [String.trim person] according to [budgets], if one exists. Returns None if
+    there is no budget for [String.trim person]. *)
+
+val set_category : t -> Types.category -> Money.t -> mode -> (t, string) result
+(** [set_category budgets category amount mode] changes the settings of
+    [category] to [{amount; mode}] in [budgets]. Returns [Error] if [amount] is
+    negative. *)
+
+val set_person : t -> Types.person -> Money.t -> mode -> (t, string) result
+(** [set_person budgets person amount mode] changes the settings of
+    [String.trim person] to [{amount; mode}] in [budgets]. Returns [Error msg]
+    if the trimmed name is empty or [amount] is negative. *)
+
+val remove_person : t -> Types.person -> t
+(** [remove_person budgets person] removes the budget for [String.trim person],
+    if one exists. If there is no such budget, it returns [budgets] unchanged.
 *)
 
-val set : t -> Types.category -> Money.t -> (t, string) result
-(** [set budgets category amount] sets the budget of [category] to [amount] if
-    [category] exists in [budgets]. Returns the updated account of budgets for
-    every category. Returns Error if [amount] is negative. *)
+val category_limits : t -> (Types.category * limit) list
+(** [category_limits budgets] returns configured category limits in
+    [Types.all_categories] order. *)
 
-val compare_spending : t -> Types.category -> Money.t -> status
-(** [compare_spending budgets category spending] compares the spending in a
-    particular category with the budget for that same category, according to
-    [budgets]. Returns [Unbudgeted] if there is no budget for [category],
-    [Overbudget] if [spending] exceeds the budget for [category],
-    [Urgent_warning] if at most 5% of the budget for [category] remains,
-    [Preliminary_warning] if at most 15% and above 5% of the budget for
-    [category] remains, and [Within_budget] otherwise. Requires
-    [spending >= Money.zero]. *)
+val person_limits : t -> (Types.person * limit) list
+(** [person_limits budgets] returns configured person limits in the order their
+    budgets were first set. *)
+
+val compare_category_spending : t -> Types.category -> Money.t -> status
+(** [compare_category_spending budgets category spending] returns the budget
+    status of [spending] in [category] if a limit exists for it, returns
+    [Unbudgeted] if no such limit exists for [category]. *)
+
+val compare_person_spending : t -> Types.person -> Money.t -> status
+(** [compare_person_spending budgets person spending] returns the budget status
+    of [spending] for [String.trim person] if a limit exists for it, returns
+    [Unbudgeted] if no such limit exists for [person]. *)
+
+val validate_hard_limits : t -> Expense.t list -> (unit, string) result
+(** [validate_hard_limits budgets expenses] returns [Ok ()] if [expenses] fit
+    every hard category and person limit. Otherwise, returns [Error msg]
+    describing the first violated category limit in [Types.all_categories]
+    order, or, if none is violated, the first violated person limit in the order
+    those limits were set. Soft limits never cause an error. Affects whether a
+    request for an expense is accepted or rejected. Typically called with 1)
+    trip's current expenses plus one proposed new expense to check whether its
+    addition would violate a hard budget limit, or 2) trip's current expenses
+    with one existing expense edited to check whether the proposed edit would
+    violate a hard budget limit. *)
