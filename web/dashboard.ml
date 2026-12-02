@@ -44,7 +44,7 @@ let select_panel panel =
   render_panel panel
 
 (* button handler for save trip *)
-let save_trip () =
+let handle_save () =
   Dom_helpers.hide "trip-error";
   match Web_storage.save (Web_session.trip ()) with
   | Ok () -> ()
@@ -52,8 +52,21 @@ let save_trip () =
       Dom_helpers.set_text "trip-error" msg;
       Dom_helpers.show "trip-error"
 
+let handle_load () =
+  Dom_helpers.hide "trip-error";
+  Web_storage.load (fun result ->
+      match result with
+      | Error msg ->
+          Dom_helpers.set_text "trip-error" msg;
+          Dom_helpers.show "trip-error"
+      | Ok trip ->
+          Web_session.set (Session.create trip);
+          refresh ();
+          select_panel Navigation.AddTraveler)
+
 let init () =
-  Dom_helpers.on_click "save-trip" save_trip;
+  Dom_helpers.on_click "save-trip" handle_save;
+  Dom_helpers.on_click "load-trip" handle_load;
   List.iter
     (fun panel ->
       Dom_helpers.on_click (Navigation.button_id panel) (fun () ->
