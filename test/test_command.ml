@@ -197,6 +197,71 @@ let test_is_quit _ =
   assert_bool "quit is Quit" (Command.is_quit Command.Quit);
   assert_bool "help is not Quit" (not (Command.is_quit Command.Help));
   assert_bool "save is not Quit" (not (Command.is_quit (Command.Save None)))
+(* ---------- payments ---------- *)
+
+let test_add_payment _ =
+  match parse "add-payment Amy Sandy 20.00 | Gas station" with
+  | Command.Add_payment ("Amy", "Sandy", amount, "Gas station") ->
+      assert_equal 2000 (Money.to_cents amount)
+  | _ -> assert_failure "Expected Add_payment"
+
+let test_edit_payment _ =
+  match parse "edit-payment 3 Amy Sandy 25.00 | Corrected Venmo" with
+  | Command.Edit_payment { id; payer; payee; amount; description } ->
+      assert_equal 3 id;
+      assert_equal "Amy" payer;
+      assert_equal "Sandy" payee;
+      assert_equal 2500 (Money.to_cents amount);
+      assert_equal "Corrected Venmo" description
+  | _ -> assert_failure "Expected Edit_payment"
+
+let test_delete_payment _ =
+  match parse "delete-payment 4" with
+  | Command.Delete_payment 4 -> ()
+  | _ -> assert_failure "Expected Delete_payment"
+
+let test_list_payments _ =
+  match parse "payments" with
+  | Command.List_payments -> ()
+  | _ -> assert_failure "Expected List_payments"
+
+(* ---------- payment parsing errors ---------- *)
+
+let test_add_payment_invalid_money _ =
+  match Command.parse "add-payment Amy Sandy abc | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid amount"
+
+let test_add_payment_missing_separator _ =
+  match Command.parse "add-payment Amy Sandy 20.00 Gas station" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error when separator is missing"
+
+let test_add_payment_missing_description _ =
+  match Command.parse "add-payment Amy Sandy 20.00 |" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for missing description"
+
+let test_add_payment_too_few_args _ =
+  match Command.parse "add-payment Amy 20.00 | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for missing payee"
+
+let test_add_payment_extra_tokens_before_pipe _ =
+  (* Nothing may appear between the amount and '|' for a payment. *)
+  match Command.parse "add-payment Amy Sandy 20.00 extra | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for unexpected tokens"
+
+let test_edit_payment_invalid_id _ =
+  match Command.parse "edit-payment abc Amy Sandy 20.00 | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid ID"
+
+let test_delete_payment_invalid_id _ =
+  match Command.parse "delete-payment abc" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid ID"
 
 let suite =
   "Command tests"
@@ -225,6 +290,19 @@ let suite =
          "save with path" >:: test_save_with_path;
          "save too many args" >:: test_save_too_many_args;
          "is_quit" >:: test_is_quit;
+         "add payment" >:: test_add_payment;
+         "edit payment" >:: test_edit_payment;
+         "delete payment" >:: test_delete_payment;
+         "list payments" >:: test_list_payments;
+         "add payment invalid money" >:: test_add_payment_invalid_money;
+         "add payment missing separator" >:: test_add_payment_missing_separator;
+         "add payment missing description"
+         >:: test_add_payment_missing_description;
+         "add payment too few args" >:: test_add_payment_too_few_args;
+         "add payment extra tokens before pipe"
+         >:: test_add_payment_extra_tokens_before_pipe;
+         "edit payment invalid id" >:: test_edit_payment_invalid_id;
+         "delete payment invalid id" >:: test_delete_payment_invalid_id;
        ]
 
 let () = run_test_tt_main suite

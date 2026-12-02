@@ -40,6 +40,7 @@ type t =
       bill : bill;
       description : string;
     }
+  | Add_payment of Types.person * Types.person * Money.t * string
   | Edit_expense of {
       id : int;
       payer : Types.person;
@@ -48,8 +49,17 @@ type t =
       split : split_spec;
       description : string;
     }
+  | Edit_payment of {
+      id : int;
+      payer : Types.person;
+      payee : Types.person;
+      amount : Money.t;
+      description : string;
+    }
   | Delete_expense of int
+  | Delete_payment of int
   | List_expenses
+  | List_payments
   | Balances
   | Settle
   | Set_budget of Types.category * Money.t

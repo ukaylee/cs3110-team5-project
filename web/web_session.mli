@@ -1,13 +1,18 @@
+(** Manages the current trip and session state of the web application. *)
+
 open Trip_tab
 
 val get : unit -> Session.t
-(** Returns the current session. *)
+(** [get ()] returns the current session. *)
 
 val trip : unit -> Trip.t
-(** Returns the trip stored in the current session. *)
+(** [trip ()] returns the trip stored in the current session. *)
 
 val set : Session.t -> unit
-(** Replaces the current session. *)
+(** [set session] replaces the current session with [session]. *)
 
 val update : (Session.t -> (Session.t, string) result) -> (unit, string) result
-(** Applies an operation to the current session, updating it only on success. *)
+(** [update operation] applies [operation] to the current session.
+    Returns [Ok ()] and replaces the current session with the updated
+    session if the operation succeeds. Returns [Error msg] and leaves
+    the current session unchanged if the operation fails. *)

@@ -366,6 +366,148 @@ let test_apply_quit _ =
     (Trip.travelers (Session.trip session))
     (Trip.travelers (Session.trip updated))
 
+(* APPLY: payments *)
+
+let payment_at session id =
+  match Trip.find_payment (Session.trip session) id with
+  | Some payment -> payment
+  | None -> assert_failure (Printf.sprintf "Missing payment #%d" id)
+
+let apply_payment_session () = make_expense_session ()
+(* reuses the Amy/Sandy traveler fixture already defined in this file *)
+
+let test_apply_add_payment _ =
+  let session = apply_payment_session () in
+  let command =
+    Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, "Gas station")
+  in
+  let updated, message = apply_ok session command in
+  let payment = payment_at updated 1 in
+  assert_equal "Amy" (Payment.payer payment);
+  assert_equal "Sandy" (Payment.payee payment);
+  assert_equal 2000 (Money.to_cents (Payment.amount payment));
+  assert_contains message "Gas station"
+
+let test_apply_add_payment_unknown_person _ =
+  let session = make_session () in
+  let command =
+    Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, "Gas station")
+  in
+  expect_error (Session.apply session command)
+
+let test_apply_add_payment_same_person _ =
+  let session = add_travelers (make_session ()) [ "Amy" ] in
+  let command =
+    Command.Add_payment ("Amy", "Amy", Money.of_cents 2000, "Oops")
+  in
+  expect_error (Session.apply session command)
+
+let test_apply_add_payment_negative_amount _ =
+  let session = apply_payment_session () in
+  let command =
+    Command.Add_payment ("Amy", "Sandy", Money.of_cents (-100), "Gas")
+  in
+  expect_error (Session.apply session command)
+
+let test_apply_edit_payment _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, "Gas station"))
+  in
+  let command =
+    Command.Edit_payment
+      {
+        id = 1;
+        payer = "Amy";
+        payee = "Sandy";
+        amount = Money.of_cents 2500;
+        description = "Corrected Venmo";
+      }
+  in
+  let updated, _ = apply_ok session command in
+  let payment = payment_at updated 1 in
+  assert_equal 2500 (Money.to_cents (Payment.amount payment));
+  assert_equal "Corrected Venmo" (Payment.description payment)
+
+let test_apply_edit_payment_nonexistent _ =
+  let session = apply_payment_session () in
+  let command =
+    Command.Edit_payment
+      {
+        id = 999;
+        payer = "Amy";
+        payee = "Sandy";
+        amount = Money.of_cents 2500;
+        description = "Corrected";
+      }
+  in
+  expect_error (Session.apply session command)
+
+let test_apply_delete_payment _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, "Gas station"))
+  in
+  let updated, message = apply_ok session (Command.Delete_payment 1) in
+  assert_equal [] (Trip.payments (Session.trip updated));
+  assert_equal 1 (List.length (Trip.payments (Session.trip session)));
+  assert_contains message "1"
+
+let test_apply_delete_payment_unknown _ =
+  expect_error (Session.apply (make_session ()) (Command.Delete_payment 999))
+
+let test_apply_list_payments_empty _ =
+  let _, message = apply_ok (make_session ()) Command.List_payments in
+  assert_equal "No payments yet." message
+
+let test_apply_list_payments _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, "Gas station"))
+  in
+  let _, message = apply_ok session Command.List_payments in
+  assert_contains message "Gas station";
+  assert_contains message "Amy";
+  assert_contains message "Sandy"
+
+(* APPLY: balances/settle reflect recorded payments -- the end-to-end check that
+   Trip.balances is actually wired into the command layer. *)
+
+let test_apply_balances_reflect_payment _ =
+  let session = apply_payment_session () in
+  (* Amy pays $40 total, split equally: Sandy owes Amy $20. *)
+  let session, _ =
+    apply_ok session
+      (Command.Add_expense
+         ("Amy", Types.Dining, Money.of_cents 4000, Command.Equal_all, "Dinner"))
+  in
+  let _, before = apply_ok session Command.Balances in
+  assert_contains before "owes $20.00";
+  (* Sandy pays Amy back the $20 owed. *)
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Sandy", "Amy", Money.of_cents 2000, "Venmo"))
+  in
+  let _, after = apply_ok session Command.Balances in
+  assert_contains after "settled up"
+
+let test_apply_settle_reflects_payment _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_expense
+         ("Amy", Types.Dining, Money.of_cents 4000, Command.Equal_all, "Dinner"))
+  in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Sandy", "Amy", Money.of_cents 2000, "Venmo"))
+  in
+  let _, message = apply_ok session Command.Settle in
+  assert_equal "Everyone is settled up." message
+
 (* Suites grouped by command family. *)
 let apply_travelers_suite =
   "Apply / Travelers"
@@ -393,6 +535,24 @@ let apply_expenses_suite =
          "delete unknown expense" >:: test_apply_delete_unknown_expense;
          "list empty" >:: test_apply_list_expenses_empty;
          "list expenses" >:: test_apply_list_expenses;
+       ]
+
+let apply_payments_suite =
+  "Apply / Payments"
+  >::: [
+         "add payment" >:: test_apply_add_payment;
+         "add payment unknown person" >:: test_apply_add_payment_unknown_person;
+         "add payment same person" >:: test_apply_add_payment_same_person;
+         "add payment negative amount"
+         >:: test_apply_add_payment_negative_amount;
+         "edit payment" >:: test_apply_edit_payment;
+         "edit payment nonexistent" >:: test_apply_edit_payment_nonexistent;
+         "delete payment" >:: test_apply_delete_payment;
+         "delete payment unknown" >:: test_apply_delete_payment_unknown;
+         "list payments empty" >:: test_apply_list_payments_empty;
+         "list payments" >:: test_apply_list_payments;
+         "balances reflect payment" >:: test_apply_balances_reflect_payment;
+         "settle reflects payment" >:: test_apply_settle_reflects_payment;
        ]
 
 let apply_bills_suite =
@@ -431,6 +591,7 @@ let suite =
   >::: [
          apply_travelers_suite;
          apply_expenses_suite;
+         apply_payments_suite;
          apply_bills_suite;
          apply_balances_suite;
          apply_budget_report_suite;

@@ -4,10 +4,135 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Trip Tab</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/dashboard.css" />
+    <link rel="stylesheet" href="styles/start.css" />
     <script src="main.bc.js" defer></script>
   </head>
   <body>
-    <h1 id="title">Loading...</h1>
+    <header class="app-header">
+      <div class="header-brand">
+        <h1 class="logo">TRIPTAB</h1>
+        <span id="trip-name" hidden></span>
+      </div>
+
+      <div id="trip-controls" hidden>
+        <button id="nav-example">Example</button>
+        <button id="save-trip" class="button-outline">Save Trip</button>
+        <button id="load-trip">Load Trip</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="welcome-screen">
+        <h2>Welcome</h2>
+      </section>
+
+      <section id="new-trip-screen" hidden>
+        <h2>New Trip</h2>
+      </section>
+
+      <section id="dashboard-screen" hidden>
+        <section class="trip-summary card">
+          <div class="summary-stat">
+            <span class="summary-label">TOTAL SPENT</span>
+            <span id="total-spent" class="summary-value">$0.00</span>
+          </div>
+
+          <div class="summary-stat">
+            <span class="summary-label">TRAVELERS</span>
+            <span id="traveler-count" class="summary-value">0</span>
+          </div>
+
+          <div class="summary-stat">
+            <span class="summary-label">EXPENSES</span>
+            <span id="expense-count" class="summary-value">0</span>
+          </div>
+        </section>
+
+        <div class="dashboard-content">
+          <div class="dashboard-navigation">
+            <section class="manage-trip">
+              <h2 class="section-heading">MANAGE YOUR TRIP</h2>
+
+              <div class="action-grid">
+                <button id="nav-add-traveler" class="action-card active">
+                  <span class="action-title">ADD TRAVELER</span>
+                  <span class="action-description"
+                    >Add someone to the trip</span
+                  >
+                </button>
+
+                <button id="nav-remove-traveler" class="action-card">
+                  <span class="action-title">REMOVE TRAVELER</span>
+                  <span class="action-description">Take someone off</span>
+                </button>
+
+                <button id="nav-add-expense" class="action-card">
+                  <span class="action-title">ADD EXPENSE</span>
+                  <span class="action-description"
+                    >Equal, selected or exact</span
+                  >
+                </button>
+
+                <button id="nav-add-bill" class="action-card">
+                  <span class="action-title">ADD BILL</span>
+                  <span class="action-description">Itemized, tax and tip</span>
+                </button>
+
+                <button id="nav-edit-expense" class="action-card">
+                  <span class="action-title">EDIT EXPENSE</span>
+                  <span class="action-description">Change an entry</span>
+                </button>
+
+                <button id="nav-delete-expense" class="action-card">
+                  <span class="action-title">DELETE EXPENSE</span>
+                  <span class="action-description">Remove an entry</span>
+                </button>
+
+                <button id="nav-record-payment" class="action-card">
+                  <span class="action-title">RECORD PAYMENT</span>
+                  <span class="action-description">Mark a payment made</span>
+                </button>
+
+                <button id="nav-set-budget" class="action-card">
+                  <span class="action-title">SET BUDGET</span>
+                  <span class="action-description">Category or person</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="view-trip">
+              <h2 class="section-heading">VIEW TRIP INFORMATION</h2>
+
+              <div class="info-navigation">
+                <button id="nav-travelers" class="button-outline">
+                  TRAVELERS
+                </button>
+                <button id="nav-expenses" class="button-outline">
+                  EXPENSES
+                </button>
+                <button id="nav-balances" class="button-outline">
+                  BALANCES
+                </button>
+                <button id="nav-settle-up" class="button-outline">
+                  SETTLE UP
+                </button>
+                <button id="nav-report" class="button-outline">REPORT</button>
+              </div>
+            </section>
+          </div>
+
+          <section id="active-panel" class="card">
+            <h2 id="panel-title" class="section-heading">ADD TRAVELER</h2>
+
+            <div id="panel-content">
+              <p class="muted">Panel content goes here.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
   </body>
 </html>
