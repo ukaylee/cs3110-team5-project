@@ -22,3 +22,11 @@ let on_click id action =
     Dom_html.handler (fun _ ->
         action ();
         Js._false)
+
+let add_class id class_name =
+  let element = get_element id in
+  element##.classList##add (Js.string class_name)
+
+let remove_class id class_name =
+  let element = get_element id in
+  element##.classList##remove (Js.string class_name)

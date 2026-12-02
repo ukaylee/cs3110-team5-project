@@ -17,3 +17,11 @@ val hide : string -> unit
 
 val on_click : string -> (unit -> unit) -> unit
 (** Registers a click handler for an element. *)
+
+val add_class : string -> string -> unit
+(** [add_class id class_name] adds the CSS class [class_name]
+    to the element with ID [id]. *)
+
+val remove_class : string -> string -> unit
+(** [remove_class id class_name] removes the CSS class [class_name]
+    from the element with ID [id]. *)
