@@ -13,4 +13,5 @@ end
 
    Panels access and modify trip data through Web_session.
 
-   Panels use the shared CSS classes and DOM helpers whenever possible.*)
+   Panels use the shared CSS classes and DOM helpers whenever possible. (there's
+   also some resources in ui.mli!)*)

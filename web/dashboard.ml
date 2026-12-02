@@ -24,7 +24,13 @@ let render_panel panel =
   Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
   Dom_helpers.clear "panel-content";
   match panel with
-  | Navigation.AddTraveler -> Add_traveler.render ~refresh
+  (* | Navigation.AddTraveler -> Add_traveler.render ~refresh *)
+  (*this would be the actual way to render Add_Traveler screen ^^^*)
+  | Navigation.AddTraveler ->
+      (*this one is just to display the example panel that uses all the reusable
+        components from ui.mli*)
+      Dom_helpers.set_text "panel-title" "Example Panel";
+      Example_panel.render ~refresh
   | _ -> Dom_helpers.set_text "panel-content" "Panel content goes here."
 
 let select_panel panel =
