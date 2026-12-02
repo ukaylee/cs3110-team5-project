@@ -34,6 +34,16 @@ let set_budget session category amount =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+let set_category_budget session category amount mode =
+  match Trip.set_category_budget session.trip category amount mode with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let set_person_budget session person amount mode =
+  match Trip.set_person_budget session.trip person amount mode with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
 let add_bill session description payer category bill =
   let id = Trip.next_id session.trip in
   match Split.itemized id description payer category bill with
@@ -167,6 +177,14 @@ let apply session command =
       Ok (session, Settle.to_string payments)
   | Command.Set_budget (category, amount) ->
       action_with_message (set_budget session category amount) "Budget updated"
+  | Command.Set_category_budget (category, amount, mode) ->
+      action_with_message
+        (set_category_budget session category amount mode)
+        "Category budget updated"
+  | Command.Set_person_budget (person, amount, mode) ->
+      action_with_message
+        (set_person_budget session person amount mode)
+        "Person budget updated"
   | Command.Report ->
       let travelers = Trip.travelers session.trip in
       let expenses = Trip.expenses session.trip in
