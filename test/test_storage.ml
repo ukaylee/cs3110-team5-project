@@ -364,10 +364,10 @@ let damaged =
       base ^ "payment 1|Amy|Amy|1000|Gas\n",
       [ "line 4" ] );
     ( "payment with zero amount",
-      base ^ "payment 1|Amy|Amy|0|Gas\n",
+      base ^ "payment 1|Amy|Sandy|0|Gas\n",
       [ "line 4" ] );
     ( "duplicate payment id",
-      base ^ "payment 1|Amy|Amy|1000|Gas\npayment 1|Amy|Amy|500|Snack\n",
+      base ^ "payment 1|Amy|Sandy|1000|Gas\npayment 1|Amy|Sandy|500|Snack\n",
       [ "line 4" ] );
     ( "payment before any traveler",
       "triptab 1\ntrip A\npayment 1|Amy|Sandy|1000|Gas\n",
