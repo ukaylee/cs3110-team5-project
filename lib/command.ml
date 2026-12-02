@@ -41,6 +41,7 @@ type t =
       bill : bill;
       description : string;
     }
+  | Add_payment of Types.person * Types.person * Money.t * string
   | Edit_expense of {
       id : int;
       payer : Types.person;
@@ -49,8 +50,17 @@ type t =
       split : split_spec;
       description : string;
     }
+  | Edit_payment of {
+      id : int;
+      payer : Types.person;
+      payee : Types.person;
+      amount : Money.t;
+      description : string;
+    }
   | Delete_expense of int
+  | Delete_payment of int
   | List_expenses
+  | List_payments
   | Balances
   | Settle
   | Set_budget of Types.category * Money.t
@@ -289,6 +299,49 @@ let parse_edit_expense tokens =
   | _ ->
       Error "Usage: edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION"
 
+(** Parse an add-payment command.
+
+    add-payment PAYER PAYEE AMOUNT | DESCRIPTION *)
+let parse_add_payment tokens =
+  match tokens with
+  | payer :: payee :: amount :: rest -> (
+      match parse_money amount with
+      | Error msg -> Error msg
+      | Ok amount -> (
+          match split_at_pipe rest with
+          | Error msg -> Error msg
+          | Ok (extra_tokens, description_words) ->
+              if extra_tokens <> [] then
+                Error "Unexpected tokens before the '|' separator."
+              else
+                let description = join_words description_words in
+                if description = "" then
+                  Error "Please provide a payment description."
+                else Ok (Add_payment (payer, payee, amount, description))))
+  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT | DESCRIPTION"
+
+(** Parse an edit-payment command.
+
+    edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION *)
+let parse_edit_payment tokens =
+  match tokens with
+  | id :: payer :: payee :: amount :: rest -> (
+      match (parse_id id, parse_money amount) with
+      | Error msg, _ | _, Error msg -> Error msg
+      | Ok id, Ok amount -> (
+          match split_at_pipe rest with
+          | Error msg -> Error msg
+          | Ok (extra_tokens, description_words) ->
+              if extra_tokens <> [] then
+                Error "Unexpected tokens before the '|' separator."
+              else
+                let description = join_words description_words in
+                if description = "" then
+                  Error "Please provide a payment description."
+                else Ok (Edit_payment { id; payer; payee; amount; description })
+          ))
+  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION"
+
 (** Parse a terminal command. *)
 let parse input =
   let input = String.trim input in
@@ -308,6 +361,13 @@ let parse input =
   | "delete-expense" :: [ id ] -> (
       match parse_id id with
       | Ok id -> Ok (Delete_expense id)
+      | Error msg -> Error msg)
+  | [ "payments" ] -> Ok List_payments
+  | "add-payment" :: rest -> parse_add_payment rest
+  | "edit-payment" :: rest -> parse_edit_payment rest
+  | "delete-payment" :: [ id ] -> (
+      match parse_id id with
+      | Ok id -> Ok (Delete_payment id)
       | Error msg -> Error msg)
   | [ "budget"; category; amount ] -> (
       match (parse_category category, parse_money amount) with

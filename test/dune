@@ -10,7 +10,8 @@
   test_storage
   test_trip
   test_apply
-  test_session)
+  test_session
+  test_payment)
  (libraries trip_tab ounit2 qcheck-core qcheck-ounit))
 
 (cram
