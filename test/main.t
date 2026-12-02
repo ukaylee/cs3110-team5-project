@@ -32,10 +32,15 @@ Blank lines between commands are ignored and produce no output.
     edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION
     delete-expense ID
     expenses
+    add-payment PAYER PAYEE AMOUNT | DESCRIPTION
+    edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION
+    delete-payment ID
+    payments
     balances
     settle
     budget CATEGORY AMOUNT
     report
+    save
     help
     quit
   Goodbye!
