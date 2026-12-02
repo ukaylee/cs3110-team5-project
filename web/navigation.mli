@@ -1,3 +1,5 @@
+(* Track the selected screen and panel *)
+
 type panel =
   | AddTraveler
   | RemoveTraveler

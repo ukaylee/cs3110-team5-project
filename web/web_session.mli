@@ -1,3 +1,4 @@
+(* Manage trip state *)
 open Trip_tab
 
 val get : unit -> Session.t

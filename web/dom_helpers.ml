@@ -30,3 +30,11 @@ let add_class id class_name =
 let remove_class id class_name =
   let element = get_element id in
   element##.classList##remove (Js.string class_name)
+
+let append parent child = Dom.appendChild parent child
+
+let set_element_text element text =
+  element##.textContent := Js.some (Js.string text)
+
+let set_element_class element class_name =
+  element##.className := Js.string class_name

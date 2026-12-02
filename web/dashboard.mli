@@ -1,3 +1,4 @@
+(* Render the dashboard and coordinate panels *)
 val select_panel : Navigation.panel -> unit
 (** Selects a dashboard panel and updates its display. *)
 
