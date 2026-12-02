@@ -1,7 +1,7 @@
 (** Tests for {!Payment}. Expected results are the invariants stated in
-    [payment.mli]: a positive amount, and a payer different from the payee.
-    This module does not know about travelers or trips, so these tests build
-    payments directly with arbitrary names. *)
+    [payment.mli]: a positive amount, and a payer different from the payee. This
+    module does not know about travelers or trips, so these tests build payments
+    directly with arbitrary names. *)
 
 open OUnit2
 open Trip_tab
@@ -35,8 +35,8 @@ let test_accessors _ =
   assert_equal ~printer:Fun.id "Gas station" (Payment.description p)
 
 let test_empty_description_allowed _ =
-  (* Matches Expense.make: description emptiness is Command's job, not the
-     data module's. *)
+  (* Matches Expense.make: description emptiness is Command's job, not the data
+     module's. *)
   let p = ok (make ~description:"" ()) in
   assert_equal ~printer:Fun.id "" (Payment.description p)
 
@@ -46,8 +46,7 @@ let test_positive_amount_accepted _ =
   let p = ok (make ~amount:1 ()) in
   assert_equal ~printer:string_of_int 1 (Money.to_cents (Payment.amount p))
 
-let test_zero_amount_rejected _ =
-  assert_error "zero amount" (make ~amount:0 ())
+let test_zero_amount_rejected _ = assert_error "zero amount" (make ~amount:0 ())
 
 let test_negative_amount_rejected _ =
   assert_error "negative amount" (make ~amount:(-500) ())
@@ -62,9 +61,9 @@ let test_different_payer_and_payee_accepted _ =
   assert_equal ~printer:Fun.id "Amy" (Payment.payer p);
   assert_equal ~printer:Fun.id "Sandy" (Payment.payee p)
 
-(* Payment does not check that payer/payee are travelers of any particular
-   trip; that is Trip's job, exercised in test_trip.ml instead. Any two
-   distinct strings are accepted here. *)
+(* Payment does not check that payer/payee are travelers of any particular trip;
+   that is Trip's job, exercised in test_trip.ml instead. Any two distinct
+   strings are accepted here. *)
 let test_no_traveler_check _ =
   let p = ok (make ~payer:"Zed" ~payee:"NotATraveler" ()) in
   assert_equal ~printer:Fun.id "Zed" (Payment.payer p)

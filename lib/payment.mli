@@ -1,5 +1,5 @@
-(** A recorded payment: money that actually changed hands between two
-    travelers, used to bring {!Balance}s closer to zero.
+(** A recorded payment: money that actually changed hands between two travelers,
+    used to bring {!Balance}s closer to zero.
 
     This is distinct from {!Settle.payment}, which is only a *suggestion* for
     how to settle up. A [Payment.t] is a historical record: once added to a
@@ -24,8 +24,8 @@ val make :
   (t, string) result
 (** [make ~id ~payer ~payee ~amount ~description] is [Ok p] if the invariants
     above hold, and otherwise [Error msg] where [msg] says which one failed.
-    This module does not check that [payer] or [payee] belong to any
-    particular trip; {!Trip} does that. *)
+    This module does not check that [payer] or [payee] belong to any particular
+    trip; {!Trip} does that. *)
 
 val id : t -> int
 (** [id p] is the identifier [p] was made with. {!Trip} assigns unique ids,

@@ -365,9 +365,8 @@ let payment_at session id =
   | Some payment -> payment
   | None -> assert_failure (Printf.sprintf "Missing payment #%d" id)
 
-let apply_payment_session () =
-  make_expense_session ()
-  (* reuses the Amy/Sandy traveler fixture already defined in this file *)
+let apply_payment_session () = make_expense_session ()
+(* reuses the Amy/Sandy traveler fixture already defined in this file *)
 
 let test_apply_add_payment _ =
   let session = apply_payment_session () in
@@ -466,8 +465,8 @@ let test_apply_list_payments _ =
   assert_contains message "Amy";
   assert_contains message "Sandy"
 
-(* APPLY: balances/settle reflect recorded payments -- the end-to-end check
-   that Trip.balances is actually wired into the command layer. *)
+(* APPLY: balances/settle reflect recorded payments -- the end-to-end check that
+   Trip.balances is actually wired into the command layer. *)
 
 let test_apply_balances_reflect_payment _ =
   let session = apply_payment_session () in
@@ -580,7 +579,7 @@ let suite =
   >::: [
          apply_travelers_suite;
          apply_expenses_suite;
-         apply_payments_suite; 
+         apply_payments_suite;
          apply_bills_suite;
          apply_balances_suite;
          apply_budget_report_suite;

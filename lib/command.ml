@@ -338,10 +338,9 @@ let parse_edit_payment tokens =
                 let description = join_words description_words in
                 if description = "" then
                   Error "Please provide a payment description."
-                else
-                  Ok (Edit_payment { id; payer; payee; amount; description })))
-  | _ ->
-      Error "Usage: edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION"
+                else Ok (Edit_payment { id; payer; payee; amount; description })
+          ))
+  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION"
 
 (** Parse a terminal command. *)
 let parse input =

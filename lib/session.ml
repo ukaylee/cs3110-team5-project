@@ -79,7 +79,7 @@ let format_payment payment =
   Printf.sprintf "%d: %s pays %s $%s | %s" (Payment.id payment)
     (Payment.payer payment) (Payment.payee payment)
     (Money.to_string (Payment.amount payment))
-    (Payment.description payment)   
+    (Payment.description payment)
 
 (* formatters subsection end *)
 
@@ -175,18 +175,20 @@ let apply session command =
         else expenses |> List.map format_expense |> String.concat "\n"
       in
       Ok (session, message)
-  | Command.Add_payment (payer, payee, amount, description) ->
+  | Command.Add_payment (payer, payee, amount, description) -> (
       let id = Trip.next_payment_id session.trip in
-      (match Payment.make ~id ~payer ~payee ~amount ~description with
+      match Payment.make ~id ~payer ~payee ~amount ~description with
       | Error msg -> Error msg
       | Ok payment ->
-          action_with_message (add_payment session payment)
+          action_with_message
+            (add_payment session payment)
             ("Added payment: " ^ description))
-  | Command.Edit_payment { id; payer; payee; amount; description } ->
-      (match Payment.make ~id ~payer ~payee ~amount ~description with
+  | Command.Edit_payment { id; payer; payee; amount; description } -> (
+      match Payment.make ~id ~payer ~payee ~amount ~description with
       | Error msg -> Error msg
       | Ok payment ->
-          action_with_message (edit_payment session payment)
+          action_with_message
+            (edit_payment session payment)
             ("Edited payment: " ^ string_of_int id))
   | Command.Delete_payment id ->
       action_with_message
@@ -205,7 +207,7 @@ let apply session command =
   | Command.Settle ->
       let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in
-      Ok (session, Settle.to_string payments)  
+      Ok (session, Settle.to_string payments)
   | Command.Set_budget (category, amount) ->
       action_with_message (set_budget session category amount) "Budget updated"
   | Command.Report ->
@@ -236,7 +238,6 @@ let apply session command =
               "  settle";
               "  budget CATEGORY AMOUNT";
               "  report";
-              "  save"; 
               "  help";
               "  quit";
             ] )

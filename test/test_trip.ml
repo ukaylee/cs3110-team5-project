@@ -28,8 +28,7 @@ let expense ~id ~payer ~total shares =
        ~total:(cents total)
        ~shares:(List.map (fun (p, c) -> (p, cents c)) shares))
 
-(** [payment ~id ~payer ~payee ~amount] builds a payment; amount is in cents.
-*)
+(** [payment ~id ~payer ~payee ~amount] builds a payment; amount is in cents. *)
 let payment ~id ~payer ~payee ~amount =
   ok (Payment.make ~id ~payer ~payee ~amount:(cents amount) ~description:"test")
 
@@ -37,6 +36,7 @@ let payment_ids t = List.map Payment.id (Trip.payments t)
 
 (** [cents_of b p] is [p]'s balance in cents, from [Trip.balances]. *)
 let cents_of balances p = Money.to_cents (Balance.net balances p)
+
 let trip_with names =
   List.fold_left
     (fun t p -> ok (Trip.add_traveler t p))
@@ -157,31 +157,46 @@ let test_remove_traveler_payer_only _ =
 
 let test_remove_traveler_in_payment _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   assert_error "payer in payment" (Trip.remove_traveler t "Amy");
   assert_error "payee in payment" (Trip.remove_traveler t "Sandy");
   check_people "unchanged after errors" [ "Amy"; "Sandy" ] t
 
 let test_remove_traveler_after_deleting_payment _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   assert_error "still blocked" (Trip.remove_traveler t "Amy");
   let t = ok (Trip.delete_payment t 1) in
   let t = ok (Trip.remove_traveler t "Amy") in
   check_people "Amy removed" [ "Sandy" ] t
 
 let test_remove_traveler_checks_expenses_before_payments _ =
-  (* Whichever is found first should name the right kind of record; here only
-     an expense exists, so the error must mention the expense, not invent a
+  (* Whichever is found first should name the right kind of record; here only an
+     expense exists, so the error must mention the expense, not invent a
      payment. *)
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_expense t (expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 1000) ])) in
+  let t =
+    ok
+      (Trip.add_expense t
+         (expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 1000) ]))
+  in
   match Trip.remove_traveler t "Amy" with
-  | Error msg -> assert_bool "mentions expense" (
-      let len = String.length "expense" in
-      let rec search i = i + len <= String.length msg
-        && (String.sub msg i len = "expense" || search (i + 1)) in
-      search 0)
+  | Error msg ->
+      assert_bool "mentions expense"
+        (let len = String.length "expense" in
+         let rec search i =
+           i + len <= String.length msg
+           && (String.sub msg i len = "expense" || search (i + 1))
+         in
+         search 0)
   | Ok _ -> assert_failure "expected Error"
 
 (* ---------- add_expense ---------- *)
@@ -301,15 +316,27 @@ let test_old_value_unchanged _ =
 
 let test_add_payment _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   check_ids "payment list unaffected" [] t;
   assert_equal ~printer:string_of_ints [ 1 ] (payment_ids t);
   assert_equal ~printer:string_of_int 2 (Trip.next_payment_id t)
 
 let test_add_payment_order _ =
   let t = trip_with [ "Amy"; "Sandy"; "Jennifer" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
-  let t = ok (Trip.add_payment t (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500))
+  in
   assert_equal ~printer:string_of_ints [ 1; 2 ] (payment_ids t)
 
 let test_add_payment_unknown_payer _ =
@@ -326,7 +353,11 @@ let test_add_payment_unknown_payee _ =
 
 let test_add_payment_duplicate_id _ =
   let t = trip_with [ "Amy"; "Sandy"; "Jennifer" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   let again = payment ~id:1 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500 in
   assert_error "duplicate id" (Trip.add_payment t again);
   assert_equal ~printer:string_of_ints [ 1 ] (payment_ids t)
@@ -335,8 +366,16 @@ let test_add_payment_duplicate_id _ =
 
 let test_next_payment_id_not_reused_after_delete _ =
   let t = trip_with [ "Amy"; "Sandy"; "Jennifer" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
-  let t = ok (Trip.add_payment t (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500))
+  in
   let t = ok (Trip.delete_payment t 2) in
   assert_equal ~printer:string_of_int 3 (Trip.next_payment_id t)
 
@@ -347,12 +386,20 @@ let test_next_payment_id_after_hand_picked_id _ =
   assert_equal ~printer:string_of_int 11 (Trip.next_payment_id t)
 
 let test_next_payment_id_independent_of_next_id _ =
-  (* Payment ids and expense ids are separate counters, so adding expenses
-     must not move next_payment_id and vice versa. *)
+  (* Payment ids and expense ids are separate counters, so adding expenses must
+     not move next_payment_id and vice versa. *)
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_expense t (expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 1000) ])) in
+  let t =
+    ok
+      (Trip.add_expense t
+         (expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 1000) ]))
+  in
   assert_equal ~printer:string_of_int 1 (Trip.next_payment_id t);
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:500))
+  in
   assert_equal ~printer:string_of_int 2 (Trip.next_id t);
   assert_equal ~printer:string_of_int 2 (Trip.next_payment_id t)
 
@@ -360,7 +407,11 @@ let test_next_payment_id_independent_of_next_id _ =
 
 let test_find_payment _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   (match Trip.find_payment t 1 with
   | Some p -> assert_equal ~printer:Fun.id "Amy" (Payment.payer p)
   | None -> assert_failure "payment 1 should exist");
@@ -370,15 +421,24 @@ let test_find_payment _ =
 
 let test_edit_payment_in_place _ =
   let t = trip_with [ "Amy"; "Sandy"; "Jennifer" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
-  let t = ok (Trip.add_payment t (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500))
+  in
   let edited = payment ~id:1 ~payer:"Amy" ~payee:"Jennifer" ~amount:2000 in
   let t = ok (Trip.edit_payment t edited) in
   assert_equal ~printer:string_of_ints [ 1; 2 ] (payment_ids t);
   match Trip.find_payment t 1 with
   | Some p ->
       assert_equal ~printer:Fun.id "Jennifer" (Payment.payee p);
-      assert_equal ~printer:string_of_int 2000 (Money.to_cents (Payment.amount p))
+      assert_equal ~printer:string_of_int 2000
+        (Money.to_cents (Payment.amount p))
   | None -> assert_failure "payment 1 should still exist"
 
 let test_edit_payment_missing _ =
@@ -388,7 +448,11 @@ let test_edit_payment_missing _ =
 
 let test_edit_payment_unknown_person _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   let bad = payment ~id:1 ~payer:"Zed" ~payee:"Sandy" ~amount:1000 in
   assert_error "unknown payer" (Trip.edit_payment t bad);
   match Trip.find_payment t 1 with
@@ -399,14 +463,26 @@ let test_edit_payment_unknown_person _ =
 
 let test_delete_payment _ =
   let t = trip_with [ "Amy"; "Sandy"; "Jennifer" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
-  let t = ok (Trip.add_payment t (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Sandy" ~payee:"Jennifer" ~amount:500))
+  in
   let t = ok (Trip.delete_payment t 1) in
   assert_equal ~printer:string_of_ints [ 2 ] (payment_ids t)
 
 let test_delete_payment_missing _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   assert_error "no such id" (Trip.delete_payment t 99);
   assert_equal ~printer:string_of_ints [ 1 ] (payment_ids t)
 
@@ -453,19 +529,37 @@ let test_balances_no_payments_matches_balance_compute _ =
   assert_equal (Balance.to_list via_balance) (Balance.to_list via_trip)
 
 let test_balances_payment_settles_expense _ =
-  (* Amy pays $40, split equally with Sandy: Sandy owes Amy $20. Sandy then
-     pays Amy $20; everyone should be at zero. *)
+  (* Amy pays $40, split equally with Sandy: Sandy owes Amy $20. Sandy then pays
+     Amy $20; everyone should be at zero. *)
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_expense t (expense ~id:1 ~payer:"Amy" ~total:4000 [ ("Amy", 2000); ("Sandy", 2000) ])) in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:2000)) in
+  let t =
+    ok
+      (Trip.add_expense t
+         (expense ~id:1 ~payer:"Amy" ~total:4000
+            [ ("Amy", 2000); ("Sandy", 2000) ]))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:2000))
+  in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int 0 (cents_of b "Amy");
   assert_equal ~printer:string_of_int 0 (cents_of b "Sandy")
 
 let test_balances_partial_payment _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_expense t (expense ~id:1 ~payer:"Amy" ~total:4000 [ ("Amy", 2000); ("Sandy", 2000) ])) in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_expense t
+         (expense ~id:1 ~payer:"Amy" ~total:4000
+            [ ("Amy", 2000); ("Sandy", 2000) ]))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:500))
+  in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int 1500 (cents_of b "Amy");
   assert_equal ~printer:string_of_int (-1500) (cents_of b "Sandy")
@@ -473,7 +567,11 @@ let test_balances_partial_payment _ =
 let test_balances_payment_with_no_prior_expense _ =
   (* A payment can exist between two people with no shared expense at all. *)
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int 1000 (cents_of b "Amy");
   assert_equal ~printer:string_of_int (-1000) (cents_of b "Sandy")
@@ -481,23 +579,44 @@ let test_balances_payment_with_no_prior_expense _ =
 let test_balances_overpayment_flips_balance _ =
   (* Sandy owes Amy $20 but pays $30; Sandy should now be owed $10. *)
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_expense t (expense ~id:1 ~payer:"Amy" ~total:4000 [ ("Amy", 2000); ("Sandy", 2000) ])) in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:3000)) in
+  let t =
+    ok
+      (Trip.add_expense t
+         (expense ~id:1 ~payer:"Amy" ~total:4000
+            [ ("Amy", 2000); ("Sandy", 2000) ]))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:3000))
+  in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int (-1000) (cents_of b "Amy");
   assert_equal ~printer:string_of_int 1000 (cents_of b "Sandy")
 
 let test_balances_multiple_payments_accumulate _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
-  let t = ok (Trip.add_payment t (payment ~id:2 ~payer:"Amy" ~payee:"Sandy" ~amount:500)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Amy" ~payee:"Sandy" ~amount:500))
+  in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int 1500 (cents_of b "Amy");
   assert_equal ~printer:string_of_int (-1500) (cents_of b "Sandy")
 
 let test_balances_deleted_payment_excluded _ =
   let t = trip_with [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.add_payment t (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000)) in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~amount:1000))
+  in
   let t = ok (Trip.delete_payment t 1) in
   let b = Trip.balances t in
   assert_equal ~printer:string_of_int 0 (cents_of b "Amy");

@@ -18,6 +18,7 @@ A command-line expense-sharing application built in OCaml for CS 3110. TripTab h
 - **Settlements:** Calculate payments needed to settle debts between travelers.
 - **Budget tracking:** Set spending budgets for different expense categories.
 - **Expense reports:** View summaries of spending by category and traveler.
+- **Recorded payments:** Log actual payments between travelers so balances and settlements reflect money that has already changed hands.
 - **Data persistence:** Save and load trip data.
 
 ## Running the Project
@@ -52,7 +53,11 @@ dune runtest
 | `add-bill PAYER CATEGORY tax=X tip=Y \| DESCRIPTION \| ITEM PRICE PEOPLE` | Add an itemized bill |
 | `edit-expense ID PAYER CATEGORY AMOUNT SPLIT \| DESCRIPTION` | Edit an expense |
 | `delete-expense ID` | Delete an expense |
+| `add-payment PAYER PAYEE AMOUNT \| DESCRIPTION` | Record a payment between travelers |
+| `edit-payment ID PAYER PAYEE AMOUNT \| DESCRIPTION` | Edit a recorded payment |
+| `delete-payment ID` | Delete a recorded payment |
 | `expenses` | List all expenses |
+| `payments` | List all recorded payments |
 | `balances` | Display travelers' net balances |
 | `settle` | Calculate settlement payments |
 | `budget CATEGORY AMOUNT` | Set a category budget |

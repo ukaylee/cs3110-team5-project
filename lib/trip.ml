@@ -18,7 +18,7 @@ let create ~name =
     next_id = 1;
     next_payment_id = 1;
   }
-  
+
 let name t = t.name
 let travelers t = t.travelers
 let expenses t = t.expenses
@@ -59,8 +59,7 @@ let remove_traveler t p =
                  "%s is part of payment %d (%s); delete or edit it first" p
                  (Payment.id pay) (Payment.description pay))
         | None ->
-            Ok { t with travelers = List.filter (fun q -> q <> p) t.travelers }
-        )
+            Ok { t with travelers = List.filter (fun q -> q <> p) t.travelers })
 
 (* ---------- expenses ---------- *)
 
@@ -107,11 +106,11 @@ let delete_expense t id =
           t with
           expenses = List.filter (fun e -> Expense.id e <> id) t.expenses;
         }
-    
+
 (* ---------- payments ---------- *)
 
-(* [check_payment_people t p] is [Ok ()] iff the payer and payee of [p] are
-   both travelers of [t]. *)
+(* [check_payment_people t p] is [Ok ()] iff the payer and payee of [p] are both
+   travelers of [t]. *)
 let check_payment_people t p =
   match
     List.find_opt
@@ -122,16 +121,14 @@ let check_payment_people t p =
   | Some person ->
       Error (Printf.sprintf "%s is not a traveler on this trip" person)
 
-let find_payment t id =
-  List.find_opt (fun p -> Payment.id p = id) t.payments
+let find_payment t id = List.find_opt (fun p -> Payment.id p = id) t.payments
 
 let add_payment t p =
   Result.bind (check_payment_people t p) (fun () ->
       match find_payment t (Payment.id p) with
       | Some _ ->
           Error
-            (Printf.sprintf "a payment with id %d already exists"
-               (Payment.id p))
+            (Printf.sprintf "a payment with id %d already exists" (Payment.id p))
       | None ->
           Ok
             {
@@ -185,7 +182,11 @@ let set_budget t category amount =
    enforces a strictly positive amount and payer <> payee, exactly what
    Settle.apply requires, so this can never raise. *)
 let as_settle_payment p : Settle.payment =
-  { payer = Payment.payer p; payee = Payment.payee p; amount = Payment.amount p }
+  {
+    payer = Payment.payer p;
+    payee = Payment.payee p;
+    amount = Payment.amount p;
+  }
 
 let balances t =
   let from_expenses = Balance.compute t.travelers t.expenses in
