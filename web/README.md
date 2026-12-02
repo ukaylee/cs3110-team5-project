@@ -53,7 +53,7 @@ web/
     ├── settle_up.mli
     ├── trip_report.ml
     └── trip_report.mli
-    
+
 ```
 
 Shared CSS styles are located in `public/styles/`.
@@ -226,8 +226,8 @@ Each panel is connected to the dashboard through the `render_panel` function in 
 For example:
 
 ```ocaml
-| Navigation.AddTraveler ->
-    Add_traveler.render ~refresh
+| Navigation.ManageTravelers ->
+    Manage_travelers.render ~refresh
 ```
 
 Coordinate changes to shared files to avoid merge conflicts.

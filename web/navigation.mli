@@ -5,8 +5,7 @@
     [Example] is a temporary development panel demonstrating the
     shared [Ui] components. *)
 type panel =
-  | AddTraveler
-  | RemoveTraveler
+  | ManageTravelers
   | AddExpense
   | AddBill
   | EditExpense
