@@ -1,0 +1,51 @@
+open Trip_tab
+
+let refresh () =
+  let trip = Web_session.trip () in
+  let travelers = Trip.travelers trip in
+  let expenses = Trip.expenses trip in
+  let total = Money.sum (List.map Expense.total expenses) in
+
+  Dom_helpers.set_text "trip-name" (Trip.name trip);
+  Dom_helpers.set_text "total-spent" ("$" ^ Money.to_string total);
+  Dom_helpers.set_text "traveler-count" (string_of_int (List.length travelers));
+  Dom_helpers.set_text "expense-count" (string_of_int (List.length expenses))
+
+let render_navigation selected =
+  List.iter
+    (fun panel ->
+      let id = Navigation.button_id panel in
+      if panel = selected then Dom_helpers.add_class id "active"
+      else Dom_helpers.remove_class id "active")
+    Navigation.all_panels
+(* shows the button as selected *)
+
+let render_panel panel =
+  Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
+  match panel with
+  | Navigation.AddTraveler -> Add_traveler.render ~refresh
+  | Navigation.RemoveTraveler -> Remove_traveler.render ~refresh
+  | Navigation.AddExpense -> Add_expense.render ~refresh
+  | Navigation.AddBill -> Add_bill.render ~refresh
+  | Navigation.EditExpense -> Edit_expense.render ~refresh
+  | Navigation.DeleteExpense -> Delete_expense.render ~refresh
+  | Navigation.RecordPayment -> Record_payment.render ~refresh
+  | Navigation.SetBudget -> Set_budget.render ~refresh
+  | Navigation.Travelers -> View_travelers.render ~refresh
+  | Navigation.Expenses -> View_expenses.render ~refresh
+  | Navigation.Balances -> View_balances.render ~refresh
+  | Navigation.SettleUp -> Settle_up.render ~refresh
+  | Navigation.Report -> Trip_report.render ~refresh
+  | Navigation.Example -> Example_panel.render ~refresh
+
+let select_panel panel =
+  Navigation.set (Navigation.Dashboard panel);
+  render_navigation panel;
+  render_panel panel
+
+let init () =
+  List.iter
+    (fun panel ->
+      Dom_helpers.on_click (Navigation.button_id panel) (fun () ->
+          select_panel panel))
+    Navigation.all_panels

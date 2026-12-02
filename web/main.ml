@@ -1,7 +1,13 @@
 open Trip_tab
 
 let main () =
-  let trip = Web_session.trip () in
-  Dom_helpers.set_text "title" (Trip.name trip)
+  Dom_helpers.show "trip-name";
+  Dom_helpers.show "trip-controls";
+  Dom_helpers.hide "welcome-screen";
+  Dom_helpers.show "dashboard-screen";
+
+  Dashboard.init ();
+  Dashboard.refresh ();
+  Dashboard.select_panel Navigation.Example
 
 let () = main ()
