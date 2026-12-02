@@ -25,12 +25,53 @@
     </header>
 
     <main class="container">
-      <section id="welcome-screen">
-        <h2>Welcome</h2>
+      <section id="welcome-screen" class="start-screen">
+        <p class="start-eyebrow">Welcome</p>
+
+        <h2 class="welcome-heading">
+          Keep track of who paid and who owes what.
+        </h2>
+
+        <p class="start-description">
+          Start a new trip, or pick up a trip you saved earlier.
+        </p>
+
+        <div class="start-actions">
+          <button id="new-trip">New Trip</button>
+          <button id="open-saved-trip" class="button-outline">
+            Open Saved Trip
+          </button>
+        </div>
+
+        <p class="start-description">
+          Trips are saved to a file on your computer.
+        </p>
+
+        <div id="welcome-error"></div>
       </section>
 
-      <section id="new-trip-screen" hidden>
-        <h2>New Trip</h2>
+      <section id="new-trip-screen" class="start-screen" hidden>
+        <p class="start-eyebrow">New Trip</p>
+
+        <h2 class="section-heading">Name Your Trip</h2>
+
+        <div class="form-field">
+          <label for="new-trip-name">Trip Name (Optional)</label>
+          <input id="new-trip-name" type="text" />
+        </div>
+
+        <p class="start-description">
+          Leave it blank and it will be called "Untitled trip". You can add
+          travelers next.
+        </p>
+
+        <div class="start-actions">
+          <button id="create-trip">Create Trip</button>
+        </div>
+
+        <button id="back-to-welcome" class="start-back">Back</button>
+
+        <div id="new-trip-error"></div>
       </section>
 
       <section id="dashboard-screen" hidden>
