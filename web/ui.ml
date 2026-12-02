@@ -77,7 +77,7 @@ let on_click element action =
   element##.onclick :=
     Dom_html.handler (fun _ ->
         action ();
-        Js._false)
+        Js._true)
 
 let message ~class_name text =
   let element = Dom_html.createDiv Dom_html.document in

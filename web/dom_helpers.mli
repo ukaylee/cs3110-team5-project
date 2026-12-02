@@ -17,7 +17,9 @@ val hide : string -> unit
 (** Hides an element. *)
 
 val on_click : string -> (unit -> unit) -> unit
-(** Registers a click handler for an element. *)
+(** [on_click id action] registers [action] to execute when
+    the element with HTML ID [id] is clicked, without preventing
+    its default browser behavior. *)
 
 val add_class : string -> string -> unit
 (** [add_class id class_name] adds the CSS class [class_name]

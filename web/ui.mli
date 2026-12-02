@@ -67,8 +67,8 @@ val labeled_option :
 val on_click :
   #Dom_html.element Js.t -> (unit -> unit) -> unit
 (** [on_click element action] registers [action] to execute
-    when [element] is clicked, preventing the default
-    browser action. *)
+    when [element] is clicked, without preventing the element's
+    default browser behavior. *)
 
 val error_message : string -> Dom_html.divElement Js.t
 (** [error_message text] creates a styled error message

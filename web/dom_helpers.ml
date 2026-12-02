@@ -21,7 +21,7 @@ let on_click id action =
   element##.onclick :=
     Dom_html.handler (fun _ ->
         action ();
-        Js._false)
+        Js._true)
 
 let add_class id class_name =
   let element = get_element id in
