@@ -1,8 +1,9 @@
-(* Track the selected screen and panel *)
+(** Tracks the selected application screen and dashboard panel. *)
 
-(** A dashboard panel. Each constructor has exactly one navigation button and
-    one panel module in [web/panels/]. [Example] is a temporary development
-    panel showing the shared [Ui] components. *)
+(** Represents a dashboard panel. Each constructor has exactly one
+    navigation button and one panel module in [web/panels/].
+    [Example] is a temporary development panel demonstrating the
+    shared [Ui] components. *)
 type panel =
   | AddTraveler
   | RemoveTraveler
@@ -19,22 +20,26 @@ type panel =
   | Report
   | Example
 
+(** Represents the current application screen. [Dashboard panel]
+    represents the dashboard with [panel] selected. *)
 type screen =
   | Welcome
   | NewTrip
   | Dashboard of panel
 
 val get : unit -> screen
-(** Returns the current screen. *)
+(** [get ()] returns the current application screen. *)
 
 val set : screen -> unit
-(** Updates the current screen. *)
+(** [set screen] updates the current application screen to [screen]. *)
 
 val button_id : panel -> string
-(** Returns the HTML navigation button ID for a panel. *)
+(** [button_id panel] returns the HTML ID of the navigation
+    button associated with [panel]. *)
 
 val all_panels : panel list
-(** All available dashboard panels. *)
+(** [all_panels] contains all available dashboard panels in
+    navigation order. *)
 
 val panel_title : panel -> string
-(** Returns the display title of a panel. *)
+(** [panel_title panel] returns the display title of [panel]. *)

@@ -1,10 +1,14 @@
-(* Render the dashboard and coordinate panels *)
+(** Renders the dashboard and coordinates panel navigation and display. *)
+
 val select_panel : Navigation.panel -> unit
-(** Selects a dashboard panel and updates its display. *)
+(** [select_panel panel] selects [panel], updates the navigation
+    highlighting and panel title, and renders the selected panel. *)
 
 val init : unit -> unit
-(** Registers the dashboard navigation event handlers. *)
+(** [init ()] registers the click event handlers for all dashboard
+    navigation buttons. *)
 
 val refresh : unit -> unit
-(** Refreshes the trip name and summary statistics using
-    the current session. *)
+(** [refresh ()] updates the trip name and summary statistics using
+    the current session. Panels should call this after successfully
+    modifying trip data. *)
