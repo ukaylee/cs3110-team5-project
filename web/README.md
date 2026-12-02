@@ -24,48 +24,39 @@ web/
     ├── panel.ml
     ├── panel.mli
     ├── example_panel.ml
-    └── example_panel.mli
+    ├── example_panel.mli
+    │
+    ├── add_traveler.ml
+    ├── add_traveler.mli
+    ├── remove_traveler.ml
+    ├── remove_traveler.mli
+    ├── add_expense.ml
+    ├── add_expense.mli
+    ├── add_bill.ml
+    ├── add_bill.mli
+    ├── edit_expense.ml
+    ├── edit_expense.mli
+    ├── delete_expense.ml
+    ├── delete_expense.mli
+    ├── record_payment.ml
+    ├── record_payment.mli
+    ├── set_budget.ml
+    ├── set_budget.mli
+    │
+    ├── view_travelers.ml
+    ├── view_travelers.mli
+    ├── view_expenses.ml
+    ├── view_expenses.mli
+    ├── view_balances.ml
+    ├── view_balances.mli
+    ├── settle_up.ml
+    ├── settle_up.mli
+    ├── trip_report.ml
+    └── trip_report.mli
+    
 ```
 
 Shared CSS styles are located in `public/styles/`.
-
-The file structure for panels should eventually look like this:
-
-```text
-panels/
-├── panel.ml
-├── panel.mli
-├── example_panel.ml
-├── example_panel.mli
-│
-├── add_traveler.ml
-├── add_traveler.mli
-├── remove_traveler.ml
-├── remove_traveler.mli
-├── add_expense.ml
-├── add_expense.mli
-├── add_bill.ml
-├── add_bill.mli
-├── edit_expense.ml
-├── edit_expense.mli
-├── delete_expense.ml
-├── delete_expense.mli
-├── record_payment.ml
-├── record_payment.mli
-├── set_budget.ml
-├── set_budget.mli
-│
-├── view_travelers.ml
-├── view_travelers.mli
-├── view_expenses.ml
-├── view_expenses.mli
-├── view_balances.ml
-├── view_balances.mli
-├── settle_up.ml
-├── settle_up.mli
-├── trip_report.ml
-└── trip_report.mli
-```
 
 ## Running the Frontend
 
@@ -85,6 +76,10 @@ python3 -m http.server 8000
 Open `http://localhost:8000` in your browser.
 
 ## Creating a Panel
+
+All panels already have stub files.
+
+Never name a new module the same as a module in `lib/`, because `open Trip_tab` will shadow it.
 
 Each panel should have its own `.ml` and `.mli` file inside `web/panels/`.
 

@@ -24,15 +24,19 @@ let render_panel panel =
   Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
   Dom_helpers.clear "panel-content";
   match panel with
-  (* | Navigation.AddTraveler -> Add_traveler.render ~refresh *)
-  (*this would be the actual way to render Add_Traveler screen ^^^*)
-  | Navigation.AddTraveler ->
-      (*this one is just to display the example panel that uses all the reusable
-        components from ui.mli*)
-      Dom_helpers.set_text "panel-title" "Example Panel";
-      (*this extra panel title definition is JUST for this example panel*)
-      Example_panel.render ~refresh
-  | _ -> Dom_helpers.set_text "panel-content" "Panel content goes here."
+  | Navigation.AddTraveler -> Add_traveler.render ~refresh
+  | Navigation.RemoveTraveler -> Remove_traveler.render ~refresh
+  | Navigation.AddExpense -> Add_expense.render ~refresh
+  | Navigation.AddBill -> Add_bill.render ~refresh
+  | Navigation.EditExpense -> Edit_expense.render ~refresh
+  | Navigation.DeleteExpense -> Delete_expense.render ~refresh
+  | Navigation.RecordPayment -> Record_payment.render ~refresh
+  | Navigation.SetBudget -> Set_budget.render ~refresh
+  | Navigation.Travelers -> View_travelers.render ~refresh
+  | Navigation.Expenses -> View_expenses.render ~refresh
+  | Navigation.Balances -> View_balances.render ~refresh
+  | Navigation.SettleUp -> Settle_up.render ~refresh
+  | Navigation.Report -> Trip_report.render ~refresh
 
 let select_panel panel =
   Navigation.set (Navigation.Dashboard panel);
