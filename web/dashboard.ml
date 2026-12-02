@@ -1,3 +1,16 @@
+open Trip_tab
+
+let refresh () =
+  let trip = Web_session.trip () in
+  let travelers = Trip.travelers trip in
+  let expenses = Trip.expenses trip in
+  let total = Money.sum (List.map Expense.total expenses) in
+
+  Dom_helpers.set_text "trip-name" (Trip.name trip);
+  Dom_helpers.set_text "total-spent" ("$" ^ Money.to_string total);
+  Dom_helpers.set_text "traveler-count" (string_of_int (List.length travelers));
+  Dom_helpers.set_text "expense-count" (string_of_int (List.length expenses))
+
 let render_navigation selected =
   List.iter
     (fun panel ->
@@ -9,7 +22,10 @@ let render_navigation selected =
 
 let render_panel panel =
   Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
-  Dom_helpers.set_text "panel-content" "Panel content goes here."
+  Dom_helpers.clear "panel-content";
+  match panel with
+  | Navigation.AddTraveler -> Add_traveler.render ~refresh
+  | _ -> Dom_helpers.set_text "panel-content" "Panel content goes here."
 
 let select_panel panel =
   Navigation.set (Navigation.Dashboard panel);
