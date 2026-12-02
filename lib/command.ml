@@ -29,8 +29,8 @@ type bill = {
     existing expense. [Delete_expense id] deletes an expense by ID.
     [List_expenses] lists all expenses. [Balances] displays current balances.
     [Settle] calculates settlement transactions. [Set_budget (category, amount)]
-    sets a category budget. [Report] generates a report. [Help] displays command
-    usage. [Quit] exits the program. *)
+    sets a category budget. [Report] generates a report. [Save] saves the trip.
+    [Help] displays command usage. [Quit] exits the program. *)
 type t =
   | Add_traveler of Types.person
   | Remove_traveler of Types.person
@@ -65,6 +65,7 @@ type t =
   | Settle
   | Set_budget of Types.category * Money.t
   | Report
+  | Save of string option
   | Help
   | Quit
 
@@ -355,6 +356,9 @@ let parse input =
   | [ "balances" ] -> Ok Balances
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
+  | [ "save" ] -> Ok (Save None)
+  | [ "save"; path ] -> Ok (Save (Some path))
+  | "save" :: _ -> Error "Usage: save [FILE]"
   | "add-traveler" :: [ person ] -> Ok (Add_traveler person)
   | "remove-traveler" :: [ person ] -> Ok (Remove_traveler person)
   | "edit-expense" :: rest -> parse_edit_expense rest

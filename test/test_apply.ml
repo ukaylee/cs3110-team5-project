@@ -343,6 +343,14 @@ let test_apply_report _ =
     (Trip.expenses (Session.trip session))
     (Trip.expenses (Session.trip updated))
 
+let test_apply_save_is_terminal_only _ =
+  (* Session never touches the file system; the terminal driver in bin/main.ml
+     intercepts Command.Save before calling Session.apply. This test documents
+     and locks in that boundary. *)
+  expect_error (Session.apply (make_session ()) (Command.Save None));
+  expect_error
+    (Session.apply (make_session ()) (Command.Save (Some "trip.save")))
+
 (* APPLY: help and quit *)
 let test_apply_help _ =
   let _, message = apply_ok (make_session ()) Command.Help in
@@ -572,7 +580,11 @@ let apply_budget_report_suite =
 
 let apply_misc_suite =
   "Apply / Help and quit"
-  >::: [ "help" >:: test_apply_help; "quit" >:: test_apply_quit ]
+  >::: [
+         "help" >:: test_apply_help;
+         "quit" >:: test_apply_quit;
+         "save is terminal-only" >:: test_apply_save_is_terminal_only;
+       ]
 
 let suite =
   "Session.apply tests"

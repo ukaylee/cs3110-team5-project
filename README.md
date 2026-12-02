@@ -115,6 +115,7 @@ After making changes to the frontend, rebuild the browser application and refres
 | `settle` | Calculate settlement payments |
 | `budget CATEGORY AMOUNT` | Set a category budget |
 | `report` | Generate an expense report |
+| `save` | Saves the trip | 
 | `help` | Display available commands |
 | `quit` | Exit the application |
 

@@ -40,6 +40,7 @@ Blank lines between commands are ignored and produce no output.
     settle
     budget CATEGORY AMOUNT
     report
+    save [FILE]
     help
     quit
   Goodbye!
@@ -137,3 +138,77 @@ Loading a nonexistent file exits with status 1 and reports the OS error.
   $ ../bin/main.exe --load /nonexistent/triptab-cram-fixture.trip
   Could not load /nonexistent/triptab-cram-fixture.trip: /nonexistent/triptab-cram-fixture.trip: No such file or directory
   [1]
+
+Saving to a named file, then loading that file back, reproduces the same
+travelers, expenses, and balances. This is the full round trip through the
+terminal.
+
+  $ printf 'Weekend\nadd-traveler Amy\nadd-traveler Sandy\nadd-expense Amy dining 10.00 equal all | Lunch\nsave trip.save\nquit\n' | ../bin/main.exe
+  Trip "Weekend": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Added traveler: Amy
+  Added traveler: Sandy
+  Added expense: Lunch
+  Saved to trip.save
+  Goodbye!
+
+  $ printf 'expenses\nbalances\nsettle\nquit\n' | ../bin/main.exe --load trip.save
+  Trip "Weekend": 2 traveler(s), 1 expense(s).
+  Type "help" for commands or "quit" to leave.
+  1: Lunch | Paid by Amy | Total: $10.00
+     Shares: Amy $5.00, Sandy $5.00
+  Amy is owed $5.00
+  Sandy owes $5.00
+  Sandy pays Amy $5.00
+  Goodbye!
+
+A bare "save" after "--load FILE" writes back to that same file without the
+file being named again.
+
+  $ printf 'add-traveler Jennifer\nsave\nquit\n' | ../bin/main.exe --load trip.save
+  Trip "Weekend": 2 traveler(s), 1 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Added traveler: Jennifer
+  Saved to trip.save
+  Goodbye!
+
+  $ printf 'quit\n' | ../bin/main.exe --load trip.save
+  Trip "Weekend": 3 traveler(s), 1 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Goodbye!
+
+A bare "save" with no "--load" and no earlier "save FILE" in this session is
+an error, and the session continues.
+
+  $ printf 'Trip\nsave\nquit\n' | ../bin/main.exe
+  Trip "Trip": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Error: no file to save yet; use 'save FILE'
+  Goodbye!
+
+Naming a file for the first "save" lets a later bare "save" in the same
+session reuse it, exactly as "--load" does.
+
+  $ printf 'Trip\nadd-traveler Amy\nsave first.save\nadd-traveler Sandy\nsave\nquit\n' | ../bin/main.exe
+  Trip "Trip": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Added traveler: Amy
+  Saved to first.save
+  Added traveler: Sandy
+  Saved to first.save
+  Goodbye!
+
+  $ printf 'quit\n' | ../bin/main.exe --load first.save
+  Trip "Trip": 2 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Goodbye!
+
+Saving to a path that cannot be written (its directory does not exist) reports
+the error and does not forget whatever file was previously remembered.
+
+  $ printf 'Trip\nsave /nonexistent/triptab-cram-dir/x.trip\nsave\nquit\n' | ../bin/main.exe
+  Trip "Trip": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Error: /nonexistent/triptab-cram-dir/x.trip: No such file or directory
+  Error: no file to save yet; use 'save FILE'
+  Goodbye!

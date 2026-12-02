@@ -178,6 +178,25 @@ let test_add_expense_exact_with_description _ =
       assert_equal "Dinner" description
   | _ -> assert_failure "Expected exact split with Dinner as the description"
 
+let test_save_bare _ =
+  match parse "save" with
+  | Command.Save None -> ()
+  | _ -> assert_failure "Expected Save None"
+
+let test_save_with_path _ =
+  match parse "save trip.save" with
+  | Command.Save (Some "trip.save") -> ()
+  | _ -> assert_failure "Expected Save (Some \"trip.save\")"
+
+let test_save_too_many_args _ =
+  match Command.parse "save a b" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for extra save arguments"
+
+let test_is_quit _ =
+  assert_bool "quit is Quit" (Command.is_quit Command.Quit);
+  assert_bool "help is not Quit" (not (Command.is_quit Command.Help));
+  assert_bool "save is not Quit" (not (Command.is_quit (Command.Save None)))
 (* ---------- payments ---------- *)
 
 let test_add_payment _ =
@@ -267,6 +286,10 @@ let suite =
          "missing description" >:: test_missing_description;
          "add_expense_exact_with_description"
          >:: test_add_expense_exact_with_description;
+         "save bare" >:: test_save_bare;
+         "save with path" >:: test_save_with_path;
+         "save too many args" >:: test_save_too_many_args;
+         "is_quit" >:: test_is_quit;
          "add payment" >:: test_add_payment;
          "edit payment" >:: test_edit_payment;
          "delete payment" >:: test_delete_payment;
