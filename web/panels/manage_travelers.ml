@@ -36,7 +36,7 @@ let rec render ~refresh =
   Dom_helpers.append container heading;
 
   let travelers = Trip.travelers (Web_session.trip ()) in
-  match travelers with
+  (match travelers with
   | [] ->
       Dom_helpers.append container
         (Ui.notice "No travelers have been added to this trip yet.")
@@ -44,6 +44,28 @@ let rec render ~refresh =
       List.iter
         (fun person ->
           let row = Ui.container ~class_name:"list-row" () in
-          Dom_helpers.set_element_text row person;
-          Dom_helpers.append container row)
-        travelers
+
+          let name_label = Ui.container () in
+          Dom_helpers.set_element_text name_label person;
+
+          let remove_button = Ui.button ~class_name:"button-remove" "Remove" in
+
+          Dom_helpers.append row name_label;
+          Dom_helpers.append row remove_button;
+          Dom_helpers.append container row;
+
+          Ui.on_click remove_button (fun () ->
+              Dom_helpers.set_element_text feedback "";
+              match
+                Web_session.update (fun session ->
+                    Session.remove_traveler session person)
+              with
+              | Ok () ->
+                  refresh ();
+                  render ~refresh
+              | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)))
+        travelers);
+  if travelers <> [] then
+    Dom_helpers.append container
+      (Ui.help_text
+         "Travelers associated with existing expenses cannot be removed.")
