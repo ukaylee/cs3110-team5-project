@@ -1,5 +1,6 @@
-(** Renders the dashboard and coordinates panel navigation and display. *)
-
+(** Renders the dashboard and coordinates panel navigation, summary statistics,
+    and trip save/load interactions. *)
+    
 val select_panel : Navigation.panel -> unit
 (** [select_panel panel] selects [panel], updates the navigation
     highlighting and panel title, and renders the selected panel. *)
