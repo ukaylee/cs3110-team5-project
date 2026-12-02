@@ -48,6 +48,11 @@
   background-color: var(--color-background);
 }
 
+#trip-controls button.active {
+  background-color: var(--color-text);
+  color: var(--color-white);
+}
+
 /* Trip summary */
 
 .trip-summary {

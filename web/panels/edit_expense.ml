@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Edit Expense panel. See edit_expense.mli for its spec. *)
+(* Placeholder: replace with the Edit Expense panel. See edit_expense.mli for
+   its spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();

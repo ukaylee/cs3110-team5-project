@@ -8,6 +8,6 @@ let main () =
 
   Dashboard.init ();
   Dashboard.refresh ();
-  Dashboard.select_panel Navigation.AddTraveler
+  Dashboard.select_panel Navigation.Example
 
 let () = main ()

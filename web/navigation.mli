@@ -1,5 +1,8 @@
 (* Track the selected screen and panel *)
 
+(** A dashboard panel. Each constructor has exactly one navigation button and
+    one panel module in [web/panels/]. [Example] is a temporary development
+    panel showing the shared [Ui] components. *)
 type panel =
   | AddTraveler
   | RemoveTraveler
@@ -14,6 +17,7 @@ type panel =
   | Balances
   | SettleUp
   | Report
+  | Example
 
 type screen =
   | Welcome
