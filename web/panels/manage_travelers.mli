@@ -1,9 +1,19 @@
-(** Dashboard panel for adding a traveler to the current trip.
+(** Dashboard panel for managing travelers in the current trip.
 
-    Shows a text field for the traveler's name and a submit button. On submit,
-    trims the name and calls [Session.add_traveler] through
-    [Web_session.update]. On success, calls [refresh ()] and re-renders with an
-    empty field. On failure (empty name, duplicate traveler), shows the error
-    message and leaves the session unchanged. *)
+    Displays the current travelers in trip order, a text field and
+    button for adding travelers, and an individual remove button
+    for each traveler.
+
+    Adding a traveler trims the entered name and calls
+    [Session.add_traveler] through [Web_session.update].
+
+    Removing a traveler calls [Session.remove_traveler] through
+    [Web_session.update] for the selected traveler.
+
+    On successful addition or removal, calls [refresh ()] and
+    re-renders the panel. On failure, displays an error message
+    and leaves the session unchanged.
+
+    Displays a notice when the trip has no travelers. *)
 
 include Panel.S
