@@ -26,10 +26,8 @@ web/
     ├── example_panel.ml
     ├── example_panel.mli
     │
-    ├── add_traveler.ml
-    ├── add_traveler.mli
-    ├── remove_traveler.ml
-    ├── remove_traveler.mli
+    ├── manage_travelers.ml
+    ├── manage_travelers.mli
     ├── add_expense.ml
     ├── add_expense.mli
     ├── add_bill.ml
@@ -204,20 +202,26 @@ match Money.of_string (Ui.input_value amount) with
 
 Use existing CSS classes before introducing new styles.
 
-| CSS class         | Purpose                       |
-| ----------------- | ----------------------------- |
-| `button-full`     | Full-width button             |
-| `button-outline`  | Secondary button              |
-| `form-field`      | Labeled input                 |
-| `form-actions`    | Group of action buttons       |
-| `checkbox-group`  | Group of checkboxes           |
-| `checkbox-option` | Labeled checkbox              |
-| `radio-group`     | Group of radio buttons        |
-| `radio-option`    | Labeled radio button          |
-| `list-row`        | Row of displayed information  |
-| `notice`          | Informational message         |
-| `help-text`       | Supplementary instructions    |
-| `error-message`   | Validation or operation error |
+| CSS class            | Purpose                                    |
+| -------------------- | ------------------------------------------ |
+| `button-full`        | Full-width button                          |
+| `button-outline`     | Outlined secondary action button           |
+| `button-secondary`   | Sage-colored secondary button              |
+| `button-remove`      | Inline, underlined removal button          |
+| `section-heading`    | Primary section heading with bottom border |
+| `subsection-heading` | Smaller, muted heading within a panel      |
+| `card`               | Bordered content container                 |
+| `card-sage`          | Sage-colored card background               |
+| `form-field`         | Labeled input                              |
+| `form-actions`       | Group of action buttons                    |
+| `checkbox-group`     | Group of checkboxes                        |
+| `checkbox-option`    | Labeled checkbox                           |
+| `radio-group`        | Group of radio buttons                     |
+| `radio-option`       | Labeled radio button                       |
+| `list-row`           | Row of displayed information               |
+| `notice`             | Informational message                      |
+| `help-text`          | Supplementary instructions                 |
+| `error-message`      | Validation or operation error              |
 
 ## Connecting a Panel
 
@@ -243,6 +247,17 @@ The following examples assume that we are inside a panel's
 ```ocaml
 let container = Ui.panel_content () in
 ```
+
+A subsection heading:
+
+```ocaml
+let heading = Ui.container ~class_name:"subsection-heading" () in
+Dom_helpers.set_element_text heading "Current Travelers";
+Dom_helpers.append container heading;
+```
+
+Use subsection headings to visually separate groups of content
+within a panel.
 
 ### 1. `text_input`
 
@@ -287,6 +302,13 @@ For a secondary button:
 ```ocaml
 let cancel = Ui.button ~class_name:"button-outline" "Cancel" in
 Dom_helpers.append container cancel;
+```
+
+For a remove button:
+
+```ocaml
+let remove = Ui.button ~class_name:"button-remove" "Remove" in
+Dom_helpers.append container remove;
 ```
 
 ### 4. `input_value`
