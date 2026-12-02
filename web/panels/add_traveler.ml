@@ -1,6 +1,6 @@
 (* placeholder template *)
 
 let render ~refresh:_ =
-  Dom_helpers.set_text "panel-content"
-    "Add traveler form coming soon. Wrote this panel as a placeholder to \
-     demonstrate navigation and updates between panels."
+  Ui.clear_panel ();
+  let container = Ui.panel_content () in
+  Dom_helpers.append container (Ui.notice "Add traveler form coming soon.")

@@ -18,53 +18,54 @@ type screen =
   | NewTrip
   | Dashboard of panel
 
+type panel_info = {
+  panel : panel;
+  title : string;
+  button_id : string;
+}
+
 let current = ref Welcome
 let get () = !current
 let set screen = current := screen
 
-let button_id = function
-  | AddTraveler -> "nav-add-traveler"
-  | RemoveTraveler -> "nav-remove-traveler"
-  | AddExpense -> "nav-add-expense"
-  | AddBill -> "nav-add-bill"
-  | EditExpense -> "nav-edit-expense"
-  | DeleteExpense -> "nav-delete-expense"
-  | RecordPayment -> "nav-record-payment"
-  | SetBudget -> "nav-set-budget"
-  | Travelers -> "nav-travelers"
-  | Expenses -> "nav-expenses"
-  | Balances -> "nav-balances"
-  | SettleUp -> "nav-settle-up"
-  | Report -> "nav-report"
-
-let all_panels =
+let panels =
   [
-    AddTraveler;
-    RemoveTraveler;
-    AddExpense;
-    AddBill;
-    EditExpense;
-    DeleteExpense;
-    RecordPayment;
-    SetBudget;
-    Travelers;
-    Expenses;
-    Balances;
-    SettleUp;
-    Report;
+    {
+      panel = AddTraveler;
+      title = "Add Traveler";
+      button_id = "nav-add-traveler";
+    };
+    {
+      panel = RemoveTraveler;
+      title = "Remove Traveler";
+      button_id = "nav-remove-traveler";
+    };
+    { panel = AddExpense; title = "Add Expense"; button_id = "nav-add-expense" };
+    { panel = AddBill; title = "Add Bill"; button_id = "nav-add-bill" };
+    {
+      panel = EditExpense;
+      title = "Edit Expense";
+      button_id = "nav-edit-expense";
+    };
+    {
+      panel = DeleteExpense;
+      title = "Delete Expense";
+      button_id = "nav-delete-expense";
+    };
+    {
+      panel = RecordPayment;
+      title = "Record Payment";
+      button_id = "nav-record-payment";
+    };
+    { panel = SetBudget; title = "Set Budget"; button_id = "nav-set-budget" };
+    { panel = Travelers; title = "Travelers"; button_id = "nav-travelers" };
+    { panel = Expenses; title = "Expenses"; button_id = "nav-expenses" };
+    { panel = Balances; title = "Balances"; button_id = "nav-balances" };
+    { panel = SettleUp; title = "Settle Up"; button_id = "nav-settle-up" };
+    { panel = Report; title = "Report"; button_id = "nav-report" };
   ]
 
-let panel_title = function
-  | AddTraveler -> "Add Traveler"
-  | RemoveTraveler -> "Remove Traveler"
-  | AddExpense -> "Add Expense"
-  | AddBill -> "Add Bill"
-  | EditExpense -> "Edit Expense"
-  | DeleteExpense -> "Delete Expense"
-  | RecordPayment -> "Record Payment"
-  | SetBudget -> "Set Budget"
-  | Travelers -> "Travelers"
-  | Expenses -> "Expenses"
-  | Balances -> "Balances"
-  | SettleUp -> "Settle Up"
-  | Report -> "Report"
+let all_panels = List.map (fun info -> info.panel) panels
+let find_panel panel = List.find (fun info -> info.panel = panel) panels
+let panel_title panel = (find_panel panel).title
+let button_id panel = (find_panel panel).button_id

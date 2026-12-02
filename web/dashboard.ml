@@ -30,6 +30,7 @@ let render_panel panel =
       (*this one is just to display the example panel that uses all the reusable
         components from ui.mli*)
       Dom_helpers.set_text "panel-title" "Example Panel";
+      (*this extra panel title definition is JUST for this example panel*)
       Example_panel.render ~refresh
   | _ -> Dom_helpers.set_text "panel-content" "Panel content goes here."
 
