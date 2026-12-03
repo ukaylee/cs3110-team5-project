@@ -30,7 +30,8 @@ val get : unit -> screen
 (** [get ()] returns the current application screen. *)
 
 val set : screen -> unit
-(** [set screen] updates the current application screen to [screen]. *)
+(** [set screen] updates the current application screen to [screen]
+    and updates the visibility of the corresponding HTML elements. *)
 
 val button_id : panel -> string
 (** [button_id panel] returns the HTML ID of the navigation
