@@ -64,7 +64,7 @@ let handle_load () =
         | Ok trip ->
             Web_session.set (Session.create trip);
             refresh ();
-            select_panel Navigation.AddTraveler)
+            select_panel Navigation.Example)
 
 let init () =
   Dom_helpers.on_click "save-trip" handle_save;
