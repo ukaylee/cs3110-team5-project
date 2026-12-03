@@ -8,11 +8,7 @@ let cents amount = Money.to_cents amount
 
 let make_expense ?(category = Types.Dining) id description amount =
   match
-    Expense.make
-      ~id
-      ~description
-      ~payer:"Amy"
-      ~category
+    Expense.make ~id ~description ~payer:"Amy" ~category
       ~total:(Money.of_cents amount)
       ~shares:[ ("Amy", Money.of_cents amount) ]
   with
@@ -105,7 +101,6 @@ let test_top_empty _ = assert_equal [] (Statistics.top_expenses 3 [])
 let test_largest_category_empty _ =
   assert_equal None (Statistics.largest_category [])
 
-
 let test_largest_category _ =
   let expenses =
     [
@@ -115,8 +110,7 @@ let test_largest_category _ =
       make_expense ~category:Types.Shopping 8 "Souvenirs" 1500;
     ]
   in
-  assert_equal (Some Types.Lodging)
-    (Statistics.largest_category expenses)
+  assert_equal (Some Types.Lodging) (Statistics.largest_category expenses)
 
 (** Checks that multiple expenses in one category are added together. *)
 let test_largest_category_combined_totals _ =
@@ -127,8 +121,7 @@ let test_largest_category_combined_totals _ =
       make_expense ~category:Types.Lodging 11 "Hotel" 5000;
     ]
   in
-  assert_equal (Some Types.Dining)
-    (Statistics.largest_category expenses)
+  assert_equal (Some Types.Dining) (Statistics.largest_category expenses)
 
 (** Ties are resolved using the order in Types.all_categories. *)
 let test_largest_category_tie _ =
@@ -140,10 +133,65 @@ let test_largest_category_tie _ =
           make_expense ~category:first 13 "First category" 5000;
         ]
       in
-      assert_equal (Some first)
-        (Statistics.largest_category expenses)
+      assert_equal (Some first) (Statistics.largest_category expenses)
   | _ -> assert_failure "Expected at least two categories"
 
+(** Formatting tests *)
+
+let test_format_expense_count _ =
+  assert_equal "Number of expenses: 4"
+    (Statistics.format_expense_count expenses)
+
+let test_format_total_spending _ =
+  assert_equal "Total spending: $145.00"
+    (Statistics.format_total_spending expenses)
+
+let test_format_average_expense _ =
+  assert_equal "Average expense: $36.25"
+    (Statistics.format_average_expense expenses)
+
+let test_format_average_expense_empty _ =
+  assert_equal "No expenses recorded." (Statistics.format_average_expense [])
+
+let test_format_largest_expense _ =
+  assert_equal "Largest expense: Hotel - lodging ($100.00)"
+    (Statistics.format_largest_expense
+       [ make_expense ~category:Types.Lodging 5 "Hotel" 10000 ])
+
+let test_format_largest_expense_empty _ =
+  assert_equal "No expenses recorded." (Statistics.format_largest_expense [])
+
+let test_format_smallest_expense _ =
+  assert_equal "Smallest expense: Coffee - dining ($5.00)"
+    (Statistics.format_smallest_expense [ make_expense 6 "Coffee" 500 ])
+
+let test_format_smallest_expense_empty _ =
+  assert_equal "No expenses recorded." (Statistics.format_smallest_expense [])
+
+let test_format_top_expenses _ =
+  assert_equal
+    "Top expenses:\n\
+     Hotel - dining ($100.00)\n\
+     Dinner - dining ($25.00)\n\
+     Lunch - dining ($15.00)"
+    (Statistics.format_top_expenses 3 expenses)
+
+let test_format_top_expenses_empty _ =
+  assert_equal "No expenses recorded." (Statistics.format_top_expenses 3 [])
+
+let test_format_largest_category_empty _ =
+  assert_equal "No expenses recorded." (Statistics.format_largest_category [])
+
+let test_format_largest_category _ =
+  let category_expenses =
+    [
+      make_expense ~category:Types.Dining 7 "Dinner" 2000;
+      make_expense ~category:Types.Lodging 8 "Hotel" 10000;
+      make_expense ~category:Types.Travel 9 "Flight" 5000;
+    ]
+  in
+  assert_equal "Largest spending category: lodging ($100.00)"
+    (Statistics.format_largest_category category_expenses)
 (* Test suite *)
 
 let suite =
@@ -169,9 +217,21 @@ let suite =
          "top three" >:: test_top_three;
          "top more than count" >:: test_top_more_than_count;
          "top empty" >:: test_top_empty;
-        "largest category empty" >:: test_largest_category_empty;
+         "largest category empty" >:: test_largest_category_empty;
          "largest category" >:: test_largest_category;
          "largest category tie" >:: test_largest_category_tie;
+         "format expense count" >:: test_format_expense_count;
+         "format total spending" >:: test_format_total_spending;
+         "format average expense" >:: test_format_average_expense;
+         "format average expense empty" >:: test_format_average_expense_empty;
+         "format largest expense" >:: test_format_largest_expense;
+         "format largest expense empty" >:: test_format_largest_expense_empty;
+         "format smallest expense" >:: test_format_smallest_expense;
+         "format smallest expense empty" >:: test_format_smallest_expense_empty;
+         "format top expenses" >:: test_format_top_expenses;
+         "format top expenses empty" >:: test_format_top_expenses_empty;
+         "format largest category empty" >:: test_format_largest_category_empty;
+         "format largest category" >:: test_format_largest_category;
        ]
 
 let () = run_test_tt_main suite

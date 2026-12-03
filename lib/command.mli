@@ -65,6 +65,12 @@ type t =
   | Settle
   | Set_budget of Types.category * Money.t
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
   | Largest_category
   | Save of string option
   | Help

@@ -78,18 +78,57 @@ let largest_category expenses =
             (category, total))
           Types.all_categories
       in
-      let (largest, _) =
+      let largest, _ =
         List.fold_left
           (fun (best_category, best_total) (category, total) ->
-            if Money.compare total best_total > 0 then
-              (category, total)
+            if Money.compare total best_total > 0 then (category, total)
             else (best_category, best_total))
-          (List.hd category_totals)
-          (List.tl category_totals)
+          (List.hd category_totals) (List.tl category_totals)
       in
       Some largest
 
-      (** Formats the category with the highest total spending. *)
+(** Formats the number of expenses. *)
+let format_expense_count expenses =
+  Printf.sprintf "Number of expenses: %d" (expense_count expenses)
+
+(** Formats the total spending. *)
+let format_total_spending expenses =
+  Printf.sprintf "Total spending: $%s"
+    (Money.to_string (total_spending expenses))
+
+(** Formats the average expense. *)
+let format_average_expense expenses =
+  match average_expense expenses with
+  | None -> "No expenses recorded."
+  | Some average ->
+      Printf.sprintf "Average expense: $%s" (Money.to_string average)
+
+(** Formats an expense. *)
+let format_expense expense =
+  Printf.sprintf "%s - %s ($%s)"
+    (Expense.description expense)
+    (Types.category_to_string (Expense.category expense))
+    (Money.to_string (Expense.total expense))
+
+(** Formats the largest expense. *)
+let format_largest_expense expenses =
+  match largest_expense expenses with
+  | None -> "No expenses recorded."
+  | Some expense -> "Largest expense: " ^ format_expense expense
+
+(** Formats the smallest expense. *)
+let format_smallest_expense expenses =
+  match smallest_expense expenses with
+  | None -> "No expenses recorded."
+  | Some expense -> "Smallest expense: " ^ format_expense expense
+
+(** Formats the top expenses*)
+let format_top_expenses n expenses =
+  match top_expenses n expenses with
+  | [] -> "No expenses recorded."
+  | top -> "Top expenses:\n" ^ String.concat "\n" (List.map format_expense top)
+
+(** Formats the category with the highest total spending. *)
 let format_largest_category expenses =
   match largest_category expenses with
   | None -> "No expenses recorded."
