@@ -65,6 +65,7 @@ type t =
   | Settle
   | Set_budget of Types.category * Money.t
   | Report
+  | Largest_category
   | Save of string option
   | Help
   | Quit
@@ -356,6 +357,7 @@ let parse input =
   | [ "balances" ] -> Ok Balances
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
+  | [ "largest-category" ] -> Ok Largest_category
   | [ "save" ] -> Ok (Save None)
   | [ "save"; path ] -> Ok (Save (Some path))
   | "save" :: _ -> Error "Usage: save [FILE]"

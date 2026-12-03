@@ -263,6 +263,11 @@ let test_delete_payment_invalid_id _ =
   | Error _ -> ()
   | Ok _ -> assert_failure "Expected an error for invalid ID"
 
+let test_parse_largest_category _ =
+  assert_equal
+    (Ok Command.Largest_category)
+    (Command.parse "largest-category")
+
 let suite =
   "Command tests"
   >::: [
@@ -303,6 +308,7 @@ let suite =
          >:: test_add_payment_extra_tokens_before_pipe;
          "edit payment invalid id" >:: test_edit_payment_invalid_id;
          "delete payment invalid id" >:: test_delete_payment_invalid_id;
+         "largest category">::test_parse_largest_category;
        ]
 
 let () = run_test_tt_main suite

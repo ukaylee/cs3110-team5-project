@@ -88,3 +88,20 @@ let largest_category expenses =
           (List.tl category_totals)
       in
       Some largest
+
+      (** Formats the category with the highest total spending. *)
+let format_largest_category expenses =
+  match largest_category expenses with
+  | None -> "No expenses recorded."
+  | Some category ->
+      let total =
+        List.fold_left
+          (fun total expense ->
+            if Expense.category expense = category then
+              Money.add total (Expense.total expense)
+            else total)
+          Money.zero expenses
+      in
+      Printf.sprintf "Largest spending category: %s ($%s)"
+        (Types.category_to_string category)
+        (Money.to_string total)

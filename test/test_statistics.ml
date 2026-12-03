@@ -8,7 +8,11 @@ let cents amount = Money.to_cents amount
 
 let make_expense ?(category = Types.Dining) id description amount =
   match
-    Expense.make ~id ~description ~payer:"Amy" ~category
+    Expense.make
+      ~id
+      ~description
+      ~payer:"Amy"
+      ~category
       ~total:(Money.of_cents amount)
       ~shares:[ ("Amy", Money.of_cents amount) ]
   with
@@ -101,8 +105,9 @@ let test_top_empty _ = assert_equal [] (Statistics.top_expenses 3 [])
 let test_largest_category_empty _ =
   assert_equal None (Statistics.largest_category [])
 
+
 let test_largest_category _ =
-  let category_expenses =
+  let expenses =
     [
       make_expense ~category:Types.Dining 5 "Dinner" 2000;
       make_expense ~category:Types.Lodging 6 "Hotel" 10000;
@@ -111,17 +116,33 @@ let test_largest_category _ =
     ]
   in
   assert_equal (Some Types.Lodging)
-    (Statistics.largest_category category_expenses)
+    (Statistics.largest_category expenses)
 
-let test_largest_category_tie _ =
-  let category_expenses =
+(** Checks that multiple expenses in one category are added together. *)
+let test_largest_category_combined_totals _ =
+  let expenses =
     [
-      make_expense ~category:Types.Dining 9 "Dinner" 5000;
-      make_expense ~category:Types.Lodging 10 "Hotel" 5000;
+      make_expense ~category:Types.Dining 9 "Dinner" 3000;
+      make_expense ~category:Types.Dining 10 "Lunch" 3000;
+      make_expense ~category:Types.Lodging 11 "Hotel" 5000;
     ]
   in
-  assert_equal (Some Types.Lodging)
-    (Statistics.largest_category category_expenses)
+  assert_equal (Some Types.Dining)
+    (Statistics.largest_category expenses)
+
+(** Ties are resolved using the order in Types.all_categories. *)
+let test_largest_category_tie _ =
+  match Types.all_categories with
+  | first :: second :: _ ->
+      let expenses =
+        [
+          make_expense ~category:second 12 "Second category" 5000;
+          make_expense ~category:first 13 "First category" 5000;
+        ]
+      in
+      assert_equal (Some first)
+        (Statistics.largest_category expenses)
+  | _ -> assert_failure "Expected at least two categories"
 
 (* Test suite *)
 

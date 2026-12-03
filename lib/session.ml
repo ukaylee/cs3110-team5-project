@@ -216,6 +216,9 @@ let apply session command =
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Largest_category ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_category expenses)
   | Command.Save _ ->
       Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
@@ -240,6 +243,7 @@ let apply session command =
               "  settle";
               "  budget CATEGORY AMOUNT";
               "  report";
+              "  largest-category";
               "  save [FILE]";
               "  help";
               "  quit";

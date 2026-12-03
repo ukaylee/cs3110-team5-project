@@ -18,3 +18,6 @@ val top_expenses : int -> Expense.t list -> Expense.t list
 
 val largest_category : Expense.t list -> Types.category option
 (** Returns the category with the highest total spending, if expenses exist. *)
+
+val format_largest_category : Expense.t list -> string
+(** Formats the category with the highest total spending. *)
