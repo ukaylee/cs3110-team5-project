@@ -24,8 +24,7 @@ let render_navigation selected =
 let render_panel panel =
   Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
   match panel with
-  | Navigation.AddTraveler -> Add_traveler.render ~refresh
-  | Navigation.RemoveTraveler -> Remove_traveler.render ~refresh
+  | Navigation.ManageTravelers -> Manage_travelers.render ~refresh
   | Navigation.AddExpense -> Add_expense.render ~refresh
   | Navigation.AddBill -> Add_bill.render ~refresh
   | Navigation.EditExpense -> Edit_expense.render ~refresh

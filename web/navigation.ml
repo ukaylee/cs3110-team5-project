@@ -1,6 +1,5 @@
 type panel =
-  | AddTraveler
-  | RemoveTraveler
+  | ManageTravelers
   | AddExpense
   | AddBill
   | EditExpense
@@ -48,14 +47,9 @@ let set screen =
 let panels =
   [
     {
-      panel = AddTraveler;
-      title = "Add Traveler";
-      button_id = "nav-add-traveler";
-    };
-    {
-      panel = RemoveTraveler;
-      title = "Remove Traveler";
-      button_id = "nav-remove-traveler";
+      panel = ManageTravelers;
+      title = "Manage Travelers";
+      button_id = "nav-manage-travelers";
     };
     { panel = AddExpense; title = "Add Expense"; button_id = "nav-add-expense" };
     { panel = AddBill; title = "Add Bill"; button_id = "nav-add-bill" };
