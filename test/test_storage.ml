@@ -36,6 +36,9 @@ let trip_with ?(name = "Weekend") names =
     (fun t p -> ok (Trip.add_traveler t p))
     (Trip.create ~name) names
 
+let payment ~id ~payer ~payee ~description ~amount =
+  ok (Payment.make ~id ~payer ~payee ~amount:(cents amount) ~description)
+
 let four = [ "Amy"; "Sandy"; "Jennifer"; "Kaylee" ]
 
 (** [summary t] lists everything {!Storage} is supposed to preserve, in a form
@@ -49,6 +52,12 @@ let summary t =
       (Expense.description e)
       (String.concat " " (List.map share (Expense.shares e)))
   in
+  let payment p =
+    Printf.sprintf "#%d %s paid %s %d %S" (Payment.id p) (Payment.payer p)
+      (Payment.payee p)
+      (Money.to_cents (Payment.amount p))
+      (Payment.description p)
+  in
   let budget (c, m) = Types.category_to_string c ^ "=" ^ Money.to_string m in
   List.concat
     [
@@ -56,6 +65,7 @@ let summary t =
       [ "travelers " ^ String.concat "," (Trip.travelers t) ];
       List.map budget (Trip.budgets t);
       List.map expense (Trip.expenses t);
+      List.map payment (Trip.payments t);
     ]
 
 let check_same what expected actual =
@@ -166,6 +176,50 @@ let test_round_trip_awkward_description _ =
   let t = ok (Trip.add_expense t e) in
   check_same "description preserved" t (round_trip t)
 
+let test_round_trip_with_payments _ =
+  let t = scenario1 () in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~description:"Venmo"
+            ~amount:1000))
+  in
+  let loaded = round_trip t in
+  check_same "payments preserved" t loaded;
+  assert_equal ~printer:string_of_int 2 (Trip.next_payment_id loaded);
+  match Trip.find_payment loaded 1 with
+  | Some p ->
+      assert_equal ~printer:Fun.id "Sandy" (Payment.payer p);
+      assert_equal ~printer:string_of_int 1000
+        (Money.to_cents (Payment.amount p))
+  | None -> assert_failure "payment 1 should load"
+
+let test_round_trip_no_payments_unaffected _ =
+  (* A trip with no payments must still save/load exactly as before. *)
+  let t = scenario1 () in
+  check_same "unaffected by payment support" t (round_trip t);
+  assert_equal ~printer:string_of_int 1 (Trip.next_payment_id (round_trip t))
+
+let test_round_trip_deleted_newest_payment _ =
+  let t = scenario1 () in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:1 ~payer:"Sandy" ~payee:"Amy" ~description:"Venmo"
+            ~amount:1000))
+  in
+  let t =
+    ok
+      (Trip.add_payment t
+         (payment ~id:2 ~payer:"Jennifer" ~payee:"Kaylee" ~description:"Later"
+            ~amount:500))
+  in
+  let t = ok (Trip.delete_payment t 2) in
+  assert_equal ~printer:string_of_int 3 (Trip.next_payment_id t);
+  let loaded = round_trip t in
+  check_same "data preserved" t loaded;
+  assert_equal ~printer:string_of_int 2 (Trip.next_payment_id loaded)
+
 (* ---------- exact text ---------- *)
 
 let mini_text =
@@ -174,7 +228,8 @@ let mini_text =
    traveler Amy\n\
    traveler Sandy\n\
    budget dining 7000\n\
-   expense 1|Sandy|travel|4000|Gas station|Amy=2000,Sandy=2000\n"
+   expense 1|Sandy|travel|4000|Gas station|Amy=2000,Sandy=2000\n\
+   payment 1|Sandy|Amy|2000|Repaid gas\n"
 
 let mini () =
   let t = trip_with ~name:"Mini" [ "Amy"; "Sandy" ] in
@@ -184,7 +239,13 @@ let mini () =
       ~description:"Gas station" ~total:4000
       [ ("Amy", 2000); ("Sandy", 2000) ]
   in
-  ok (Trip.add_expense t e)
+  let t = ok (Trip.add_expense t e) in
+  let p =
+    ok
+      (Payment.make ~id:1 ~payer:"Sandy" ~payee:"Amy" ~amount:(cents 2000)
+         ~description:"Repaid gas")
+  in
+  ok (Trip.add_payment t p)
 
 let test_exact_text_saved _ =
   assert_equal ~printer:Fun.id mini_text (ok (Storage.to_string (mini ())))
@@ -284,6 +345,33 @@ let damaged =
     ( "budget with an extra word",
       "triptab 1\ntrip A\nbudget dining 100 extra\n",
       [ "line 3"; "expected: budget CATEGORY CENTS" ] );
+    ( "payment wrong number of fields",
+      base ^ "payment 1|Amy|Sandy|1000\n",
+      [ "line 4"; "expected 5 fields"; "found 4" ] );
+    ( "bad payment id",
+      base ^ "payment x|Amy|Sandy|1000|Gas\n",
+      [ "line 4"; "bad payment id" ] );
+    ( "payment amount not a number",
+      base ^ "payment 1|Amy|Sandy|abc|Gas\n",
+      [ "line 4"; "bad amount" ] );
+    ( "payment payer not a traveler",
+      base ^ "payment 1|Zed|Amy|1000|Gas\n",
+      [ "line 4"; "Zed is not a traveler" ] );
+    ( "payment payee not a traveler",
+      base ^ "payment 1|Amy|Zed|1000|Gas\n",
+      [ "line 4"; "Zed is not a traveler" ] );
+    ( "payment payer equals payee",
+      base ^ "payment 1|Amy|Amy|1000|Gas\n",
+      [ "line 4" ] );
+    ( "payment with zero amount",
+      base ^ "payment 1|Amy|Sandy|0|Gas\n",
+      [ "line 4" ] );
+    ( "duplicate payment id",
+      base ^ "payment 1|Amy|Sandy|1000|Gas\npayment 1|Amy|Sandy|500|Snack\n",
+      [ "line 4" ] );
+    ( "payment before any traveler",
+      "triptab 1\ntrip A\npayment 1|Amy|Sandy|1000|Gas\n",
+      [ "line 3"; "not a traveler" ] );
   ]
 
 let damaged_test (name, text, pieces) =
@@ -318,6 +406,15 @@ let test_unsavable_traveler _ =
 let test_unsavable_trip_name _ =
   assert_error "newline in the trip name"
     (Storage.to_string (Trip.create ~name:"A\nB"))
+
+let test_unsavable_payment_description _ =
+  let t = trip_with [ "Amy"; "Sandy" ] in
+  let p =
+    payment ~id:1 ~payer:"Amy" ~payee:"Sandy" ~description:"Gas | snacks"
+      ~amount:1000
+  in
+  let t = ok (Trip.add_payment t p) in
+  assert_error "'|' in a payment description" (Storage.to_string t)
 
 (* ---------- files ---------- *)
 
@@ -360,6 +457,12 @@ let tests =
          "round trip: deleted newest expense" >:: test_round_trip_deleted_newest;
          "round trip: awkward description"
          >:: test_round_trip_awkward_description;
+         "round trip: with payments" >:: test_round_trip_with_payments;
+         "round trip: unaffected without payments"
+         >:: test_round_trip_no_payments_unaffected;
+         "round trip: deleted newest payment"
+         >:: test_round_trip_deleted_newest_payment;
+         "unsavable payment description" >:: test_unsavable_payment_description;
          "exact text: saved" >:: test_exact_text_saved;
          "exact text: loaded" >:: test_exact_text_loaded;
          "blank lines and CRLF" >:: test_blank_lines_and_crlf;

@@ -1,0 +1,7 @@
+(include_subdirs unqualified)
+
+(executable
+ (name main)
+ (modes js)
+ (libraries trip_tab js_of_ocaml)
+ (preprocess (pps js_of_ocaml-ppx)))

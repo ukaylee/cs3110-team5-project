@@ -25,6 +25,9 @@ let to_string t =
         List.map
           (fun e -> check "description" bad_text (Expense.description e))
           (Trip.expenses t);
+        List.map
+          (fun p -> check "description" bad_text (Payment.description p))
+          (Trip.payments t);
       ]
   in
   match
@@ -58,6 +61,12 @@ let to_string t =
           (Money.to_cents (Expense.total e))
           (Expense.description e) shares
       in
+      let payment p =
+        Printf.sprintf "payment %d|%s|%s|%d|%s" (Payment.id p) (Payment.payer p)
+          (Payment.payee p)
+          (Money.to_cents (Payment.amount p))
+          (Payment.description p)
+      in
       let lines =
         List.concat
           [
@@ -65,10 +74,10 @@ let to_string t =
             travelers;
             budgets;
             List.map expense (Trip.expenses t);
+            List.map payment (Trip.payments t);
           ]
       in
       Ok (String.concat "\n" lines ^ "\n")
-
 (* ---------- loading ---------- *)
 
 let is_digit c = c >= '0' && c <= '9'
@@ -149,8 +158,31 @@ let parse_expense trip rest =
         (Printf.sprintf "expected 6 fields separated by '|' but found %d"
            (List.length fields))
 
-(* Section order in the file: travelers (0), budgets (1), expenses (2). A line
-   may not go back to an earlier section. *)
+let parse_payment trip rest =
+  match String.split_on_char '|' rest with
+  | [ f_id; payer; payee; f_amount; description ] ->
+      let* id =
+        Option.to_result
+          ~none:(Printf.sprintf "bad payment id %S" f_id)
+          (parse_cents f_id)
+      in
+      let* amount =
+        Option.to_result
+          ~none:(Printf.sprintf "bad amount %S" f_amount)
+          (parse_cents f_amount)
+      in
+      let* p =
+        Payment.make ~id ~payer ~payee ~amount:(Money.of_cents amount)
+          ~description
+      in
+      Trip.add_payment trip p
+  | fields ->
+      Error
+        (Printf.sprintf "expected 5 fields separated by '|' but found %d"
+           (List.length fields))
+
+(* Section order in the file: travelers (0), budgets (1), expenses (2), payment
+   (2). A line may not go back to an earlier section. *)
 let parse_line trip phase line =
   let keyword, rest = split_keyword line in
   let in_section n =
@@ -168,6 +200,9 @@ let parse_line trip phase line =
       Ok (trip, 1)
   | "expense" ->
       let* trip = parse_expense trip rest in
+      Ok (trip, 2)
+  | "payment" ->
+      let* trip = parse_payment trip rest in
       Ok (trip, 2)
   | other -> Error (Printf.sprintf "unknown line type %S" other)
 
