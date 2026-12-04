@@ -253,3 +253,48 @@ label.checkbox-option {
   margin-top: 28px;
   margin-bottom: 8px;
 }
+
+/* Segmented toggle */
+
+.toggle-group {
+  display: inline-flex;
+  margin-bottom: 24px;
+}
+
+.toggle-group button {
+  background-color: var(--color-white);
+  color: var(--color-text);
+  border: 1px solid var(--color-text);
+  padding: 10px 16px;
+}
+
+.toggle-group button + button {
+  border-left: none;
+}
+
+.toggle-group button:hover:not(:disabled) {
+  background-color: var(--color-background);
+}
+
+.toggle-group button.active {
+  background-color: var(--color-text);
+  color: var(--color-white);
+}
+
+/* Budget status */
+
+.budget-status {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: 4px;
+}
+
+.budget-status-warning {
+  color: var(--color-accent-dark);
+  font-weight: 600;
+}
+
+.budget-status-over {
+  color: var(--color-accent-darker);
+  font-weight: 700;
+}
