@@ -1,11 +1,11 @@
-(** Dashboard panel for setting a category budget.
+(** Dashboard panel for setting category and per-person budgets.
 
-    Shows a category field, an amount, and the current budgets from
-    [Trip.budgets]. On submit, parses the amount with [Money.of_string] and
-    calls [Session.set_budget] through [Web_session.update]. On success, calls
-    [refresh ()] and re-renders so the list shows the new budget. On failure,
-    shows the error message and leaves the session unchanged.
+    The form chooses a category or traveler, a limit, and a soft or hard mode.
+    Saving goes through [Web_session.update]: on success it calls [refresh ()]
+    and re-renders, and on failure it shows the error. Below the form, each
+    category or traveler is listed with its spending, limit and budget status.
 
-    Per-person budgets wait on [Budget_complex] and are not supported yet. *)
+    Person budgets and hard limits are disabled until the complex budget backend
+    is merged. *)
 
 include Panel.S
