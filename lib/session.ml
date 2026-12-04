@@ -207,7 +207,8 @@ let apply session command =
               "  expenses";
               "  balances";
               "  settle";
-              "  budget CATEGORY AMOUNT";
+              "  budget category CATEGORY AMOUNT soft|hard";
+              "  budget person NAME AMOUNT soft|hard";
               "  report";
               "  help";
               "  quit";

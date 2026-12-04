@@ -34,7 +34,8 @@ Blank lines between commands are ignored and produce no output.
     expenses
     balances
     settle
-    budget CATEGORY AMOUNT
+    budget category CATEGORY AMOUNT soft|hard
+    budget person NAME AMOUNT soft|hard
     report
     help
     quit
