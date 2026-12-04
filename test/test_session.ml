@@ -270,41 +270,6 @@ let test_edit_expense_immutable _ =
   assert_equal 20000 (Money.to_cents (Expense.total updated_expense))
 
 (* BUDGETS *)
-let test_set_budget _ =
-  let session = make_session () in
-  let updated =
-    expect_ok (Session.set_budget session Types.Dining (Money.of_cents 10000))
-  in
-  let budgets = Trip.budget_state (Session.trip updated) in
-  assert_equal (Some 10000)
-    (Option.map Money.to_cents
-       (Budget.get_category_amount budgets Types.Dining))
-
-let test_update_budget _ =
-  let session = make_session () in
-  let session =
-    expect_ok (Session.set_budget session Types.Dining (Money.of_cents 10000))
-  in
-  let updated =
-    expect_ok (Session.set_budget session Types.Dining (Money.of_cents 20000))
-  in
-  let budgets = Trip.budget_state (Session.trip updated) in
-  assert_equal (Some 20000)
-    (Option.map Money.to_cents
-       (Budget.get_category_amount budgets Types.Dining))
-
-let test_negative_budget _ =
-  let session = make_session () in
-  expect_error (Session.set_budget session Types.Dining (Money.of_cents (-100)))
-
-let test_budget_immutable _ =
-  let original = make_session () in
-  let updated =
-    expect_ok (Session.set_budget original Types.Dining (Money.of_cents 10000))
-  in
-  assert_equal [] (Trip.budgets (Session.trip original));
-  assert_equal 1 (List.length (Trip.budgets (Session.trip updated)))
-
 let test_set_category_budget _ =
   let session = make_session () in
   let updated =
@@ -408,6 +373,19 @@ let test_category_budget_immutable _ =
     (Some { Budget.amount = Money.of_cents 10000; mode = Budget.Hard })
     (Budget.get_category_limit updated_budgets Types.Dining)
 
+let test_person_budget_immutable _ =
+  let original = add_travelers (make_session ()) [ "Amy" ] in
+  let updated =
+    expect_ok
+      (Session.set_person_budget original "Amy" (Money.of_cents 5000)
+         Budget.Hard)
+  in
+  assert_equal None
+    (Budget.get_person_limit (Trip.budget_state (Session.trip original)) "Amy");
+  assert_equal
+    (Some { Budget.amount = Money.of_cents 5000; mode = Budget.Hard })
+    (Budget.get_person_limit (Trip.budget_state (Session.trip updated)) "Amy")
+
 (* Two broad suites: bill/helper behavior and general session behavior. *)
 let helpers_suite =
   "Helpers Suite"
@@ -447,10 +425,6 @@ let general_session_suite =
          "edit expense" >:: test_edit_expense;
          "edit nonexistent expense" >:: test_edit_nonexistent_expense;
          "edit expense immutable" >:: test_edit_expense_immutable;
-         "set budget" >:: test_set_budget;
-         "update budget" >:: test_update_budget;
-         "negative budget" >:: test_negative_budget;
-         "budget immutable" >:: test_budget_immutable;
          "set category budget" >:: test_set_category_budget;
          "set person budget" >:: test_set_person_budget;
          "update category budget" >:: test_update_category_budget;
@@ -464,6 +438,7 @@ let general_session_suite =
          "expense exceeds hard person budget"
          >:: test_expense_exceeds_hard_person_budget;
          "category budget immutable" >:: test_category_budget_immutable;
+         "person budget immutable" >:: test_person_budget_immutable;
        ]
 
 let suite = "Session tests" >::: [ helpers_suite; general_session_suite ]

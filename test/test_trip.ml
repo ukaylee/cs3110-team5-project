@@ -266,31 +266,42 @@ let test_budgets_optional _ =
   let t = scenario1 () in
   assert_equal ~printer:string_of_strings [] (budgets_str t)
 
-let test_set_budget _ =
+let test_set_category_budget _ =
   let t = trip_with [ "Amy" ] in
-  let t = ok (Trip.set_budget t Types.Dining (cents 7000)) in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 7000) Budget.Soft)
+  in
   assert_equal ~printer:string_of_strings [ "dining=70.00" ] (budgets_str t)
 
-let test_set_budget_replaces _ =
+let test_set_category_budget_replaces _ =
   let t = trip_with [ "Amy" ] in
-  let t = ok (Trip.set_budget t Types.Dining (cents 7000)) in
-  let t = ok (Trip.set_budget t Types.Dining (cents 5000)) in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 7000) Budget.Soft)
+  in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 5000) Budget.Hard)
+  in
   assert_equal ~printer:string_of_strings [ "dining=50.00" ] (budgets_str t)
 
-let test_set_budget_order _ =
+let test_set_category_budget_order _ =
   (* Set Shopping before Travel; output follows Types.all_categories. *)
   let t = trip_with [ "Amy" ] in
-  let t = ok (Trip.set_budget t Types.Shopping (cents 3000)) in
-  let t = ok (Trip.set_budget t Types.Travel (cents 10000)) in
+  let t =
+    ok (Trip.set_category_budget t Types.Shopping (cents 3000) Budget.Soft)
+  in
+  let t =
+    ok (Trip.set_category_budget t Types.Travel (cents 10000) Budget.Hard)
+  in
   assert_equal ~printer:string_of_strings
     [ "travel=100.00"; "shopping=30.00" ]
     (budgets_str t)
 
-let test_set_budget_zero_and_negative _ =
+let test_set_category_budget_zero_and_negative _ =
   let t = trip_with [ "Amy" ] in
-  let t = ok (Trip.set_budget t Types.Other Money.zero) in
+  let t = ok (Trip.set_category_budget t Types.Other Money.zero Budget.Soft) in
   assert_equal ~printer:string_of_strings [ "other=0.00" ] (budgets_str t);
-  assert_error "negative" (Trip.set_budget t Types.Other (cents (-1)));
+  assert_error "negative"
+    (Trip.set_category_budget t Types.Other (cents (-1)) Budget.Hard);
   assert_equal ~printer:string_of_strings [ "other=0.00" ] (budgets_str t)
 
 let test_person_budget_requires_traveler_and_trims _ =
@@ -382,6 +393,29 @@ let test_hard_edit_checks_complete_replacement_list _ =
   assert_equal ~printer:string_of_int 500
     (Money.to_cents (Expense.total (Option.get (Trip.find_expense updated 1))))
 
+let test_hard_person_limit_checks_edited_shares _ =
+  let t = trip_with [ "Amy"; "Sandy" ] in
+  let original =
+    expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 700); ("Sandy", 300) ]
+  in
+  let t = ok (Trip.add_expense t original) in
+  let t = ok (Trip.set_person_budget t "Sandy" (cents 500) Budget.Hard) in
+  let too_much_for_sandy =
+    expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 400); ("Sandy", 600) ]
+  in
+  assert_error "edited share exceeds Sandy's hard limit"
+    (Trip.edit_expense t too_much_for_sandy);
+  assert_equal
+    [ ("Amy", cents 700); ("Sandy", cents 300) ]
+    (Expense.shares (Option.get (Trip.find_expense t 1)));
+  let at_limit =
+    expense ~id:1 ~payer:"Amy" ~total:1000 [ ("Amy", 500); ("Sandy", 500) ]
+  in
+  let updated = ok (Trip.edit_expense t at_limit) in
+  assert_equal
+    [ ("Amy", cents 500); ("Sandy", cents 500) ]
+    (Expense.shares (Option.get (Trip.find_expense updated 1)))
+
 let test_hard_limit_cannot_start_below_existing_spending _ =
   let t = trip_with [ "Amy" ] in
   let purchase = expense ~id:1 ~payer:"Amy" ~total:1200 [ ("Amy", 1200) ] in
@@ -461,10 +495,11 @@ let tests =
          "delete_expense missing id" >:: test_delete_expense_missing;
          "old trip unchanged" >:: test_old_value_unchanged;
          "budgets are optional" >:: test_budgets_optional;
-         "set_budget" >:: test_set_budget;
-         "set_budget replaces" >:: test_set_budget_replaces;
-         "set_budget category order" >:: test_set_budget_order;
-         "set_budget zero and negative" >:: test_set_budget_zero_and_negative;
+         "set category budget" >:: test_set_category_budget;
+         "set category budget replaces" >:: test_set_category_budget_replaces;
+         "set category budget order" >:: test_set_category_budget_order;
+         "set category budget zero and negative"
+         >:: test_set_category_budget_zero_and_negative;
          "person budget requires traveler and trims"
          >:: test_person_budget_requires_traveler_and_trims;
          "budget modes can change" >:: test_budget_modes_can_change;
@@ -474,6 +509,8 @@ let tests =
          >:: test_hard_person_uses_assigned_shares;
          "hard edit checks complete replacement list"
          >:: test_hard_edit_checks_complete_replacement_list;
+         "hard person limit checks edited shares"
+         >:: test_hard_person_limit_checks_edited_shares;
          "hard limit cannot start below existing spending"
          >:: test_hard_limit_cannot_start_below_existing_spending;
          "remove_traveler removes person budget"

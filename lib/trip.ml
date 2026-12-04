@@ -130,8 +130,3 @@ let set_person_budget t person amount mode =
         match Budget.validate_hard_limits updated_budgets t.expenses with
         | Error message -> Error message
         | Ok () -> Ok { t with budgets = updated_budgets })
-
-(* will be removed later, currently here so that session and storage maintain
-   more of their budget functionality than if this were to be removed *)
-let set_budget t category amount =
-  set_category_budget t category amount Budget.Soft

@@ -90,12 +90,6 @@ let test_edit_expense _ =
       assert_equal "Dinner with friends" description
   | _ -> assert_failure "Expected Edit_expense with updated fields"
 
-let test_budget _ =
-  match parse "budget dining 70.00" with
-  | Command.Set_budget (Types.Dining, amount) ->
-      assert_equal 7000 (Money.to_cents amount)
-  | _ -> assert_failure "Expected Set_budget"
-
 let test_category_budget_modes _ =
   List.iter
     (fun (input, expected_category, expected_cents, expected_mode) ->
@@ -140,6 +134,7 @@ let test_budget_malformed _ =
       | Error _ -> ()
       | Ok _ -> assert_failure ("Expected malformed budget command: " ^ input))
     [
+      "budget dining 70.00";
       "budget category dining 70.00";
       "budget person Amy 10.00";
       "budget category unknown 70.00 hard";
@@ -240,7 +235,6 @@ let suite =
          "add bill" >:: test_add_bill;
          "delete expense" >:: test_delete_expense;
          "edit expense" >:: test_edit_expense;
-         "budget" >:: test_budget;
          "category budget modes" >:: test_category_budget_modes;
          "person budget modes" >:: test_person_budget_modes;
          "budget invalid mode" >:: test_budget_invalid_mode;
