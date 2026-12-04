@@ -248,3 +248,24 @@ label.checkbox-option {
   margin-top: 28px;
   margin-bottom: 8px;
 }
+
+/* Balances */
+
+.balance-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.balance-owed {
+  color: var(--color-text);
+}
+
+.balance-owes {
+  color: var(--color-accent-darker);
+}
+
+.balance-settled {
+  color: var(--color-muted);
+  font-weight: 400;
+}
