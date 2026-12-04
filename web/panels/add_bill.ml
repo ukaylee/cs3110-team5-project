@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Add Bill panel. See add_bill.mli for its spec. *)
+(* Placeholder: replace with the Add Bill panel. See add_bill.mli for its
+   spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();

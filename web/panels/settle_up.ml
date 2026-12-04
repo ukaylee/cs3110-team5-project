@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Settle Up panel. See settle_up.mli for its spec. *)
+(* Placeholder: replace with the Settle Up panel. See settle_up.mli for its
+   spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();

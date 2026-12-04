@@ -8,15 +8,15 @@ let category_label = function
   | Types.Shopping -> "Shopping"
   | Types.Other -> "Other"
 
-(** [option_label expense] is the text shown for [expense] in the dropdown,
-    e.g. ["#3 Souvenirs — $15.00"]. *)
+(** [option_label expense] is the text shown for [expense] in the dropdown, e.g.
+    ["#3 Souvenirs — $15.00"]. *)
 let option_label expense =
   Printf.sprintf "#%d %s — $%s" (Expense.id expense)
     (Expense.description expense)
     (Money.to_string (Expense.total expense))
 
-(** [collect results] is [Ok values] if every element of [results] is
-    [Ok v], in order, and otherwise the first [Error msg] encountered. *)
+(** [collect results] is [Ok values] if every element of [results] is [Ok v], in
+    order, and otherwise the first [Error msg] encountered. *)
 let rec collect = function
   | [] -> Ok []
   | Error msg :: _ -> Error msg
@@ -25,9 +25,9 @@ let rec collect = function
       | Ok values -> Ok (value :: values)
       | Error msg -> Error msg)
 
-(** [equal_shares total participants] is the result of splitting [total]
-    evenly among [participants] using {!Money.split_evenly}, or [Error msg]
-    if [participants] is empty. *)
+(** [equal_shares total participants] is the result of splitting [total] evenly
+    among [participants] using {!Money.split_evenly}, or [Error msg] if
+    [participants] is empty. *)
 let equal_shares total participants =
   if participants = [] then
     Error "Select at least one traveler to split this expense with."
@@ -35,10 +35,10 @@ let equal_shares total participants =
     let amounts = Money.split_evenly total (List.length participants) in
     Ok (List.combine participants amounts)
 
-(** [exact_shares total inputs] reads one optional amount per [(person,
-    input)] pair in [inputs] (a blank input means that person has no share),
-    and is [Ok shares] if every entered amount is valid and the shares sum to
-    exactly [total], or [Error msg] otherwise. *)
+(** [exact_shares total inputs] reads one optional amount per [(person, input)]
+    pair in [inputs] (a blank input means that person has no share), and is
+    [Ok shares] if every entered amount is valid and the shares sum to exactly
+    [total], or [Error msg] otherwise. *)
 let exact_shares total inputs =
   let entries =
     List.filter_map
@@ -73,12 +73,10 @@ let rec render ~refresh =
   if expenses = [] then
     Dom_helpers.append container (Ui.notice "There are no expenses to edit.")
   else begin
-    let feedback = Ui.container () in
-    Dom_helpers.append container feedback;
-
     let options =
       List.map
-        (fun expense -> (string_of_int (Expense.id expense), option_label expense))
+        (fun expense ->
+          (string_of_int (Expense.id expense), option_label expense))
         expenses
     in
     let expense_select = Ui.dropdown options in
@@ -87,9 +85,11 @@ let rec render ~refresh =
     let form_container = Ui.container () in
     Dom_helpers.append container form_container;
 
-    (* [render_form expense] clears [form_container] and rebuilds the edit
-       form, pre-filled with [expense]'s current values. Ui has no setter for
-       an input's value, so this reaches into Js_of_ocaml directly. *)
+    let feedback = Ui.container () in
+
+    (* [render_form expense] clears [form_container] and rebuilds the edit form,
+       pre-filled with [expense]'s current values. Ui has no setter for an
+       input's value, so this reaches into Js_of_ocaml directly. *)
     let render_form expense =
       Dom_helpers.set_element_text form_container "";
       Dom_helpers.set_element_text feedback "";
@@ -100,7 +100,8 @@ let rec render ~refresh =
         (Ui.field ~label:"Description" description_input);
 
       let amount_input = Ui.number_input () in
-      amount_input##.value := Js.string (Money.to_string (Expense.total expense));
+      amount_input##.value :=
+        Js.string (Money.to_string (Expense.total expense));
       Dom_helpers.append form_container
         (Ui.field ~label:"Total amount ($)" amount_input);
 
@@ -118,13 +119,13 @@ let rec render ~refresh =
       in
       category_select##.value :=
         Js.string (Types.category_to_string (Expense.category expense));
-      Dom_helpers.append form_container (Ui.field ~label:"Category" category_select);
+      Dom_helpers.append form_container
+        (Ui.field ~label:"Category" category_select);
 
-      (* Split method: default to exact amounts, pre-filled with the
-         expense's current shares, since those are already known to sum to
-         the total. The equal-split checkboxes are pre-checked with the
-         current participants, for convenience if the user switches
-         methods. *)
+      (* Split method: default to exact amounts, pre-filled with the expense's
+         current shares, since those are already known to sum to the total. The
+         equal-split checkboxes are pre-checked with the current participants,
+         for convenience if the user switches methods. *)
       let radio_group = Ui.container ~class_name:"radio-group" () in
       let equal_radio = Ui.radio ~name:"edit-split-method" ~value:"equal" () in
       let exact_radio =
@@ -156,48 +157,54 @@ let rec render ~refresh =
       in
       Dom_helpers.append form_container checkbox_group;
 
-Dom_helpers.append form_container
-  (Ui.help_text
-     "For an exact split, enter each traveler's share (leave others blank):");
+      Dom_helpers.append form_container
+        (Ui.help_text
+           "For an exact split, enter each traveler's share (leave others \
+            blank):");
 
-let exact_section = Ui.container () in
-let exact_group = Ui.container ~class_name:"checkbox-group" () in
-let exact_inputs =
-  List.map
-    (fun person ->
-      let input = Ui.number_input () in
-      (match List.assoc_opt person current_shares with
-      | Some amount -> input##.value := Js.string (Money.to_string amount)
-      | None -> ());
-      Dom_helpers.append exact_group (Ui.field ~label:person input);
-      (person, input))
-    travelers
-in
-Dom_helpers.append exact_section exact_group;
-Dom_helpers.append form_container exact_section;
+      let exact_section = Ui.container () in
+      let exact_group = Ui.container ~class_name:"checkbox-group" () in
+      let exact_inputs =
+        List.map
+          (fun person ->
+            let input = Ui.number_input () in
+            (match List.assoc_opt person current_shares with
+            | Some amount -> input##.value := Js.string (Money.to_string amount)
+            | None -> ());
+            Dom_helpers.append exact_group (Ui.field ~label:person input);
+            (person, input))
+          travelers
+      in
+      Dom_helpers.append exact_section exact_group;
+      Dom_helpers.append form_container exact_section;
 
-let set_exact_enabled enabled =
-  List.iter
-    (fun (_, input) -> input##.disabled := Js.bool (not enabled))
-    exact_inputs;
+      let set_exact_enabled enabled =
+        List.iter
+          (fun (_, input) -> input##.disabled := Js.bool (not enabled))
+          exact_inputs;
 
-  if enabled then
-    exact_section##.classList##remove (Js.string "disabled-section")
-  else
-    exact_section##.classList##add (Js.string "disabled-section")
-in
+        if enabled then
+          exact_section##.classList##remove (Js.string "disabled-section")
+        else exact_section##.classList##add (Js.string "disabled-section")
+      in
 
-set_exact_enabled true;
+      set_exact_enabled true;
 
-Ui.on_click equal_radio (fun () -> set_exact_enabled false);
-Ui.on_click exact_radio (fun () -> set_exact_enabled true);
+      Ui.on_click equal_radio (fun () -> set_exact_enabled false);
+      Ui.on_click exact_radio (fun () -> set_exact_enabled true);
       let submit = Ui.button ~class_name:"button-full" "Save Changes" in
       Dom_helpers.append form_container submit;
+      Dom_helpers.append form_container feedback;
+
+      let feedback = Ui.container ~class_name:"form-feedback" () in
+      Dom_helpers.append container feedback;
 
       Ui.on_click submit (fun () ->
           Dom_helpers.set_element_text feedback "";
 
-          let entered_description = String.trim (Ui.input_value description_input) in
+          let entered_description =
+            String.trim (Ui.input_value description_input)
+          in
           let selected_payer = Ui.dropdown_value payer_select in
           let selected_category =
             Option.value
@@ -206,9 +213,12 @@ Ui.on_click exact_radio (fun () -> set_exact_enabled true);
           in
 
           if entered_description = "" then
-            Dom_helpers.append feedback (Ui.error_message "Please enter a description.")
+            Dom_helpers.append feedback
+              (Ui.error_message "Please enter a description.")
           else
-            match Money.of_string (String.trim (Ui.input_value amount_input)) with
+            match
+              Money.of_string (String.trim (Ui.input_value amount_input))
+            with
             | None ->
                 Dom_helpers.append feedback
                   (Ui.error_message "Please enter a valid amount.")
@@ -217,21 +227,24 @@ Ui.on_click exact_radio (fun () -> set_exact_enabled true);
                   if Ui.is_checked equal_radio then
                     let selected =
                       participant_checkboxes
-                      |> List.filter (fun (_, checkbox) -> Ui.is_checked checkbox)
+                      |> List.filter (fun (_, checkbox) ->
+                          Ui.is_checked checkbox)
                       |> List.map fst
                     in
                     equal_shares total selected
                   else exact_shares total exact_inputs
                 in
                 match shares_result with
-                | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
+                | Error msg ->
+                    Dom_helpers.append feedback (Ui.error_message msg)
                 | Ok shares -> (
                     match
                       Expense.make ~id:(Expense.id expense)
                         ~description:entered_description ~payer:selected_payer
                         ~category:selected_category ~total ~shares
                     with
-                    | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
+                    | Error msg ->
+                        Dom_helpers.append feedback (Ui.error_message msg)
                     | Ok updated -> (
                         match
                           Web_session.update (fun session ->
@@ -239,9 +252,11 @@ Ui.on_click exact_radio (fun () -> set_exact_enabled true);
                         with
                         | Ok () ->
                             refresh ();
-                            render ~refresh
+                            Dom_helpers.append feedback
+                              (Ui.notice "Expense edited successfully!")
                         | Error msg ->
-                            Dom_helpers.append feedback (Ui.error_message msg)))))
+                            Dom_helpers.append feedback (Ui.error_message msg)))
+                ))
     in
 
     expense_select##.onchange :=

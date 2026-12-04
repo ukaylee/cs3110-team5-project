@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Report panel. See trip_report.mli for its spec. *)
+(* Placeholder: replace with the Report panel. See trip_report.mli for its
+   spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();

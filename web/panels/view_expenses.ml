@@ -10,17 +10,17 @@ let category_label = function
   | Types.Shopping -> "Shopping"
   | Types.Other -> "Other"
 
-(** [format_shares shares] is a one-line, human-readable rendering of
-    [shares], e.g. ["Amy: $10.00, Sandy: $10.00"]. *)
+(** [format_shares shares] is a one-line, human-readable rendering of [shares],
+    e.g. ["Amy: $10.00, Sandy: $10.00"]. *)
 let format_shares shares =
   shares
   |> List.map (fun (person, amount) ->
       Printf.sprintf "%s: $%s" person (Money.to_string amount))
   |> String.concat ", "
 
-(** [render_expense_row container expense] appends one row describing
-    [expense] to [container]: a summary line (id, description, payer,
-    category, total) and a line listing each traveler's share. *)
+(** [render_expense_row container expense] appends one row describing [expense]
+    to [container]: a summary line (id, description, payer, category, total) and
+    a line listing each traveler's share. *)
 let render_expense_row container expense =
   let row = Ui.container ~class_name:"list-row" () in
 
@@ -29,7 +29,8 @@ let render_expense_row container expense =
     (Printf.sprintf "#%d %s" (Expense.id expense) (Expense.description expense));
 
   let amount = Ui.container () in
-  Dom_helpers.set_element_text amount ("$" ^ Money.to_string (Expense.total expense));
+  Dom_helpers.set_element_text amount
+    ("$" ^ Money.to_string (Expense.total expense));
 
   Dom_helpers.append row summary;
   Dom_helpers.append row amount;
@@ -51,6 +52,5 @@ let render ~refresh:_ =
   let expenses = Trip.expenses trip in
 
   if expenses = [] then
-    Dom_helpers.append container
-      (Ui.notice "No expenses have been added yet.")
+    Dom_helpers.append container (Ui.notice "No expenses have been added yet.")
   else List.iter (render_expense_row container) expenses
