@@ -64,6 +64,7 @@ type t =
   | List_payments
   | Balances
   | Balance_of of Types.person
+  | Debts
   | Settle
   | Set_budget of Types.category * Money.t
   | Report
@@ -363,6 +364,7 @@ let parse input =
   | [ "expenses" ] -> Ok List_expenses
   | [ "balances" ] -> Ok Balances
   | "balance" :: rest -> parse_balance rest
+  | [ "debts" ] -> Ok Debts
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
   | [ "save" ] -> Ok (Save None)

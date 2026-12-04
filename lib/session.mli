@@ -51,7 +51,11 @@ val add_bill :
 
 val apply : t -> Command.t -> (t * string, string) result
 (** [apply session command] executes [command]. On success, returns the
-    resulting session and a user-facing message; otherwise returns an error.
+    resulting session and a user-facing message; otherwise returns [Error msg].
 
-    TODO: Support [Command.Edit_expense] once the command supplies replacement
-    expense details. Balance and settlement commands are pending integration. *)
+    For [Add_expense], [AddBill], [Edit_expense] and [Delete_expense], the
+    message is a header naming the expense's id, description, payer, total and
+    category, followed by an indented line describing how each traveler's
+    balance changed: the differences of [Trip.balances] before and after the
+    command. [Debts] returns {!Balance.debts_to_string} of {!Balance.pairwise}
+    over the trip's travelers, expenses and payments. *)

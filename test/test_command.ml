@@ -110,6 +110,14 @@ let test_balance_usage _ =
   assert_bool "no name" (Result.is_error (Command.parse "balance"));
   assert_bool "two names" (Result.is_error (Command.parse "balance Amy Sandy"))
 
+let test_debts _ =
+  match parse "debts" with
+  | Command.Debts -> ()
+  | _ -> assert_failure "Expected Debts"
+
+let test_debts_usage _ =
+  assert_bool "extra word" (Result.is_error (Command.parse "debts Amy"))
+
 let test_help _ =
   match parse "help" with
   | Command.Help -> ()
@@ -288,6 +296,8 @@ let suite =
          "balances" >:: test_balances;
          "balance NAME" >:: test_balance_of;
          "invalid balance usage" >:: test_balance_usage;
+         "debts" >:: test_debts;
+         "invalid debts usage" >:: test_debts_usage;
          "help" >:: test_help;
          "quit" >:: test_quit;
          "invalid command" >:: test_invalid_command;
