@@ -1,4 +1,5 @@
 open Trip_tab
+open Js_of_ocaml
 
 let rec render ~refresh =
   Ui.clear_panel ();
@@ -22,11 +23,12 @@ let rec render ~refresh =
 
   let category =
     Ui.dropdown
-      (List.map
-         (fun category ->
-           let name = Types.category_to_string category in
-           (name, name))
-         Types.all_categories)
+      (("", "Choose category")
+      :: List.map
+           (fun category ->
+             let name = Types.category_to_string category in
+             (name, name))
+           Types.all_categories)
   in
   Dom_helpers.append container (Ui.field ~label:"Category" category);
 
@@ -50,6 +52,9 @@ let rec render ~refresh =
   let category_submit =
     Ui.button ~class_name:"button-full" "Set Category Budget"
   in
+  category_submit##setAttribute
+    (Js.string "style")
+    (Js.string "margin-top: 18px;");
   Dom_helpers.append container category_submit;
 
   Ui.on_click category_submit (fun () ->
@@ -109,7 +114,9 @@ let rec render ~refresh =
         (Ui.notice "Add a traveler before setting a per-traveler budget.")
   | _ ->
       let person =
-        Ui.dropdown (List.map (fun name -> (name, name)) travelers)
+        Ui.dropdown
+          (("", "Choose traveler")
+          :: List.map (fun name -> (name, name)) travelers)
       in
       Dom_helpers.append container (Ui.field ~label:"Traveler" person);
 
@@ -130,26 +137,33 @@ let rec render ~refresh =
       let person_submit =
         Ui.button ~class_name:"button-full" "Set Traveler Budget"
       in
+      person_submit##setAttribute
+        (Js.string "style")
+        (Js.string "margin-top: 18px;");
       Dom_helpers.append container person_submit;
 
       Ui.on_click person_submit (fun () ->
           Dom_helpers.set_element_text person_feedback "";
-          match Money.of_string (Ui.input_value person_amount) with
-          | None ->
-              Dom_helpers.append person_feedback
-                (Ui.error_message "Enter a valid nonnegative dollar amount.")
-          | Some money -> (
-              match
-                Web_session.update (fun session ->
-                    Session.set_person_budget session (Ui.dropdown_value person)
-                      money
-                      (selected_mode person_mode))
-              with
-              | Ok () ->
-                  refresh ();
-                  render ~refresh
-              | Error msg ->
-                  Dom_helpers.append person_feedback (Ui.error_message msg))));
+          if Ui.dropdown_value person = "" then
+            Dom_helpers.append person_feedback
+              (Ui.error_message "Choose a traveler.")
+          else
+            match Money.of_string (Ui.input_value person_amount) with
+            | None ->
+                Dom_helpers.append person_feedback
+                  (Ui.error_message "Enter a valid nonnegative dollar amount.")
+            | Some money -> (
+                match
+                  Web_session.update (fun session ->
+                      Session.set_person_budget session
+                        (Ui.dropdown_value person) money
+                        (selected_mode person_mode))
+                with
+                | Ok () ->
+                    refresh ();
+                    render ~refresh
+                | Error msg ->
+                    Dom_helpers.append person_feedback (Ui.error_message msg))));
 
   let person_list_heading = Ui.container ~class_name:"subsection-heading" () in
   Dom_helpers.set_element_text person_list_heading "Current Traveler Budgets";
