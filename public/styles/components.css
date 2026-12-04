@@ -74,6 +74,11 @@ button:focus-visible {
   color: var(--color-accent-darker);
 }
 
+.disabled-section {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Cards */
 
 .card {

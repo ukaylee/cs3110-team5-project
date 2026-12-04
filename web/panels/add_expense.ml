@@ -1,4 +1,5 @@
 open Trip_tab
+open Js_of_ocaml
 
 let category_label = function
   | Types.Travel -> "Travel"
@@ -109,69 +110,92 @@ let rec render ~refresh =
     in
     Dom_helpers.append container checkbox_group;
 
-    (* One amount field per traveler, used for an exact split. *)
-    Dom_helpers.append container
-      (Ui.help_text "For an exact split, enter each traveler's share (leave others blank):");
-    let exact_group = Ui.container ~class_name:"checkbox-group" () in
-    let exact_inputs =
-      List.map
-        (fun person ->
-          let input = Ui.number_input ~placeholder:"0.00" () in
-          Dom_helpers.append exact_group (Ui.field ~label:person input);
-          (person, input))
-        travelers
+(* One amount field per traveler, used for an exact split. *)
+let exact_section = Ui.container () in
+Dom_helpers.append exact_section
+  (Ui.help_text
+     "For an exact split, enter each traveler's share (leave others blank):");
+
+let exact_group = Ui.container ~class_name:"checkbox-group" () in
+let exact_inputs =
+  List.map
+    (fun person ->
+      let input = Ui.number_input ~placeholder:"0.00" () in
+      Dom_helpers.append exact_group (Ui.field ~label:person input);
+      (person, input))
+    travelers
+in
+Dom_helpers.append exact_section exact_group;
+Dom_helpers.append container exact_section;
+
+(* Disable exact amounts by default because equal splitting is selected. *)
+let set_exact_enabled enabled =
+  List.iter
+    (fun (_, input) -> input##.disabled := Js.bool (not enabled))
+    exact_inputs;
+
+  if enabled then
+    exact_section##.classList##remove (Js.string "disabled-section")
+  else
+    exact_section##.classList##add (Js.string "disabled-section")
+
+in
+
+set_exact_enabled false;
+
+Ui.on_click equal_radio (fun () -> set_exact_enabled false);
+Ui.on_click exact_radio (fun () -> set_exact_enabled true);
+
+let submit = Ui.button ~class_name:"button-full" "Add Expense" in
+Dom_helpers.append container submit;
+
+Ui.on_click submit (fun () ->
+    Dom_helpers.set_element_text feedback "";
+
+    let entered_description = String.trim (Ui.input_value description_input) in
+    let selected_payer = Ui.dropdown_value payer_select in
+    let selected_category =
+      Option.value
+        (Types.category_of_string (Ui.dropdown_value category_select))
+        ~default:Types.Other
     in
-    Dom_helpers.append container exact_group;
 
-    let submit = Ui.button ~class_name:"button-full" "Add Expense" in
-    Dom_helpers.append container submit;
-
-    Ui.on_click submit (fun () ->
-        Dom_helpers.set_element_text feedback "";
-
-        let entered_description = String.trim (Ui.input_value description_input) in
-        let selected_payer = Ui.dropdown_value payer_select in
-        let selected_category =
-          Option.value
-            (Types.category_of_string (Ui.dropdown_value category_select))
-            ~default:Types.Other
-        in
-
-        if entered_description = "" then
-          Dom_helpers.append feedback (Ui.error_message "Please enter a description.")
-        else
-          match Money.of_string (String.trim (Ui.input_value amount_input)) with
-          | None ->
-              Dom_helpers.append feedback (Ui.error_message "Please enter a valid amount.")
-          | Some total -> (
-              let shares_result =
-                if Ui.is_checked equal_radio then
-                  let selected =
-                    participant_checkboxes
-                    |> List.filter (fun (_, checkbox) -> Ui.is_checked checkbox)
-                    |> List.map fst
-                  in
-                  equal_shares total selected
-                else exact_shares total exact_inputs
+    if entered_description = "" then
+      Dom_helpers.append feedback (Ui.error_message "Please enter a description.")
+    else
+      match Money.of_string (String.trim (Ui.input_value amount_input)) with
+      | None ->
+          Dom_helpers.append feedback (Ui.error_message "Please enter a valid amount.")
+      | Some total -> (
+          let shares_result =
+            if Ui.is_checked equal_radio then
+              let selected =
+                participant_checkboxes
+                |> List.filter (fun (_, checkbox) -> Ui.is_checked checkbox)
+                |> List.map fst
               in
-              match shares_result with
+              equal_shares total selected
+            else exact_shares total exact_inputs
+          in
+          match shares_result with
+          | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
+          | Ok shares -> (
+              let id = Trip.next_id trip in
+              match
+                Expense.make ~id ~description:entered_description
+                  ~payer:selected_payer ~category:selected_category ~total
+                  ~shares
+              with
               | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
-              | Ok shares -> (
-                  let id = Trip.next_id trip in
+              | Ok expense -> (
                   match
-                    Expense.make ~id ~description:entered_description
-                      ~payer:selected_payer ~category:selected_category ~total
-                      ~shares
+                    Web_session.update (fun session ->
+                        Session.add_expense session expense)
                   with
-                  | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
-                  | Ok expense -> (
-                      match
-                        Web_session.update (fun session ->
-                            Session.add_expense session expense)
-                      with
-                      | Ok () ->
-                          refresh ();
-                          render ~refresh
-                      | Error msg ->
-                          Dom_helpers.append feedback (Ui.error_message msg)))))
-  end
+                  | Ok () ->
+                      refresh ();
+                      render ~refresh
+                  | Error msg ->
+                      Dom_helpers.append feedback (Ui.error_message msg)))))
+end
+

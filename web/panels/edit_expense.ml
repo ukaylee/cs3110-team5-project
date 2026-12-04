@@ -156,24 +156,41 @@ let rec render ~refresh =
       in
       Dom_helpers.append form_container checkbox_group;
 
-      Dom_helpers.append form_container
-        (Ui.help_text
-           "For an exact split, enter each traveler's share (leave others \
-            blank):");
-      let exact_group = Ui.container ~class_name:"checkbox-group" () in
-      let exact_inputs =
-        List.map
-          (fun person ->
-            let input = Ui.number_input () in
-            (match List.assoc_opt person current_shares with
-            | Some amount -> input##.value := Js.string (Money.to_string amount)
-            | None -> ());
-            Dom_helpers.append exact_group (Ui.field ~label:person input);
-            (person, input))
-          travelers
-      in
-      Dom_helpers.append form_container exact_group;
+Dom_helpers.append form_container
+  (Ui.help_text
+     "For an exact split, enter each traveler's share (leave others blank):");
 
+let exact_section = Ui.container () in
+let exact_group = Ui.container ~class_name:"checkbox-group" () in
+let exact_inputs =
+  List.map
+    (fun person ->
+      let input = Ui.number_input () in
+      (match List.assoc_opt person current_shares with
+      | Some amount -> input##.value := Js.string (Money.to_string amount)
+      | None -> ());
+      Dom_helpers.append exact_group (Ui.field ~label:person input);
+      (person, input))
+    travelers
+in
+Dom_helpers.append exact_section exact_group;
+Dom_helpers.append form_container exact_section;
+
+let set_exact_enabled enabled =
+  List.iter
+    (fun (_, input) -> input##.disabled := Js.bool (not enabled))
+    exact_inputs;
+
+  if enabled then
+    exact_section##.classList##remove (Js.string "disabled-section")
+  else
+    exact_section##.classList##add (Js.string "disabled-section")
+in
+
+set_exact_enabled true;
+
+Ui.on_click equal_radio (fun () -> set_exact_enabled false);
+Ui.on_click exact_radio (fun () -> set_exact_enabled true);
       let submit = Ui.button ~class_name:"button-full" "Save Changes" in
       Dom_helpers.append form_container submit;
 
