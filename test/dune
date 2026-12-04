@@ -10,6 +10,7 @@
   test_trip
   test_apply
   test_session
+  test_statistics
   test_payment)
  (libraries trip_tab ounit2 qcheck-core qcheck-ounit))
 

@@ -28,8 +28,9 @@ type bill = {
     existing expense. [Delete_expense id] deletes an expense by ID.
     [List_expenses] lists all expenses. [Balances] displays current balances.
     [Settle] calculates settlement transactions. [Set_budget (category, amount)]
-    sets a category budget. [Report] generates a report. [Save] saves the trip.
-    [Help] displays command usage. [Quit] exits the program. *)
+    sets a category budget. [Report] generates a report. [Largest_category]
+    displays the category with the highest total spending. [Save] saves the
+    trip. [Help] displays command usage. [Quit] exits the program. *)
 type t =
   | Add_traveler of Types.person
   | Remove_traveler of Types.person
@@ -64,6 +65,13 @@ type t =
   | Settle
   | Set_budget of Types.category * Money.t
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
+  | Largest_category
   | Save of string option
   | Help
   | Quit

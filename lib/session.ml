@@ -216,6 +216,27 @@ let apply session command =
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Expense_count ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_expense_count expenses)
+  | Command.Total_spending ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_total_spending expenses)
+  | Command.Average_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_average_expense expenses)
+  | Command.Largest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_expense expenses)
+  | Command.Smallest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_smallest_expense expenses)
+  | Command.Top_expenses n ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_top_expenses n expenses)
+  | Command.Largest_category ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_category expenses)
   | Command.Save _ ->
       Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
@@ -240,6 +261,13 @@ let apply session command =
               "  settle";
               "  budget CATEGORY AMOUNT";
               "  report";
+              "  expense-count";
+              "  total-spending";
+              "  average-expense";
+              "  largest-expense";
+              "  smallest-expense";
+              "  top-expenses N";
+              "  largest-category";
               "  save [FILE]";
               "  help";
               "  quit";
