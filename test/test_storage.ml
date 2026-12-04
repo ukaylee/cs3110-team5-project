@@ -49,12 +49,28 @@ let summary t =
       (Expense.description e)
       (String.concat " " (List.map share (Expense.shares e)))
   in
-  let budget (c, m) = Types.category_to_string c ^ "=" ^ Money.to_string m in
+  let budgets = Trip.budget_state t in
+  let mode_name = function
+    | Budget.Soft -> "soft"
+    | Budget.Hard -> "hard"
+  in
+  let category_budget (category, limit) =
+    Printf.sprintf "category %s=%s (%s)"
+      (Types.category_to_string category)
+      (Money.to_string limit.Budget.amount)
+      (mode_name limit.Budget.mode)
+  in
+  let person_budget (person, limit) =
+    Printf.sprintf "person %s=%s (%s)" person
+      (Money.to_string limit.Budget.amount)
+      (mode_name limit.Budget.mode)
+  in
   List.concat
     [
       [ "name " ^ Trip.name t ];
       [ "travelers " ^ String.concat "," (Trip.travelers t) ];
-      List.map budget (Trip.budgets t);
+      List.map category_budget (Budget.category_limits budgets);
+      List.map person_budget (Budget.person_limits budgets);
       List.map expense (Trip.expenses t);
     ]
 
@@ -68,7 +84,9 @@ let round_trip t = ok (Storage.of_string (ok (Storage.to_string t)))
 (** Amy's scenario 1, plus a dining budget. *)
 let scenario1 () =
   let t = trip_with four in
-  let t = ok (Trip.set_budget t Types.Dining (cents 7000)) in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 7000) Budget.Soft)
+  in
   let gas =
     expense ~id:1 ~payer:"Sandy" ~category:Types.Travel
       ~description:"Gas station" ~total:4000
@@ -116,20 +134,41 @@ let test_round_trip_empty _ =
 let test_round_trip_budgets _ =
   (* Set out of order; the file and the loaded trip follow category order. *)
   let t = trip_with [ "Amy" ] in
-  let t = ok (Trip.set_budget t Types.Shopping (cents 3000)) in
-  let t = ok (Trip.set_budget t Types.Travel (cents 10000)) in
-  let t = ok (Trip.set_budget t Types.Other Money.zero) in
+  let t =
+    ok (Trip.set_category_budget t Types.Shopping (cents 3000) Budget.Soft)
+  in
+  let t =
+    ok (Trip.set_category_budget t Types.Travel (cents 10000) Budget.Hard)
+  in
+  let t = ok (Trip.set_category_budget t Types.Other Money.zero Budget.Soft) in
   let loaded = round_trip t in
   check_same "budgets preserved" t loaded;
   assert_equal ~printer:string_of_strings
     [
       "name Weekend";
       "travelers Amy";
-      "travel=100.00";
-      "shopping=30.00";
-      "other=0.00";
+      "category travel=100.00 (hard)";
+      "category shopping=30.00 (soft)";
+      "category other=0.00 (soft)";
     ]
     (summary loaded)
+
+let test_round_trip_category_and_person_budgets _ =
+  let t = scenario1 () in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 7000) Budget.Hard)
+  in
+  let t = ok (Trip.set_person_budget t "Amy" (cents 5000) Budget.Hard) in
+  let t = ok (Trip.set_person_budget t "Sandy" (cents 3000) Budget.Soft) in
+  let loaded = round_trip t in
+  check_same "category/person amounts, modes, and order" t loaded;
+  assert_equal ~printer:string_of_strings [ "Amy"; "Sandy" ]
+    (List.map fst (Budget.person_limits (Trip.budget_state loaded)))
+
+let test_round_trip_person_name_with_spaces _ =
+  let t = trip_with [ "Amy Ng" ] in
+  let t = ok (Trip.set_person_budget t "Amy Ng" (cents 1234) Budget.Hard) in
+  check_same "person name containing spaces" t (round_trip t)
 
 let test_round_trip_expense_order _ =
   (* Edit keeps position; the file must keep that order too. *)
@@ -173,12 +212,14 @@ let mini_text =
    trip Mini\n\
    traveler Amy\n\
    traveler Sandy\n\
-   budget dining 7000\n\
+   budget category|dining|7000|soft\n\
    expense 1|Sandy|travel|4000|Gas station|Amy=2000,Sandy=2000\n"
 
 let mini () =
   let t = trip_with ~name:"Mini" [ "Amy"; "Sandy" ] in
-  let t = ok (Trip.set_budget t Types.Dining (cents 7000)) in
+  let t =
+    ok (Trip.set_category_budget t Types.Dining (cents 7000) Budget.Soft)
+  in
   let e =
     expense ~id:1 ~payer:"Sandy" ~category:Types.Travel
       ~description:"Gas station" ~total:4000
@@ -232,14 +273,35 @@ let damaged =
       base ^ "expense 1|Amy|dining|1000|Lunch|Amy=1000\ntraveler Sandy\n",
       [ "line 5"; "out of order" ] );
     ( "budget amount not a number",
-      "triptab 1\ntrip A\nbudget dining abc\n",
+      "triptab 1\ntrip A\nbudget category|dining|abc|soft\n",
       [ "line 3"; "bad budget amount" ] );
     ( "negative budget",
-      "triptab 1\ntrip A\nbudget dining -5\n",
+      "triptab 1\ntrip A\nbudget category|dining|-5|soft\n",
       [ "line 3"; "bad budget amount" ] );
     ( "unknown budget category",
-      "triptab 1\ntrip A\nbudget food 100\n",
+      "triptab 1\ntrip A\nbudget category|food|100|soft\n",
       [ "line 3"; "unknown category" ] );
+    ( "unknown category budget mode",
+      "triptab 1\ntrip A\nbudget category|dining|100|rigid\n",
+      [ "line 3"; "unknown budget mode" ] );
+    ( "unknown person budget mode",
+      base ^ "budget person|Amy|100|rigid\n",
+      [ "line 4"; "unknown budget mode" ] );
+    ( "person budget for a nontraveler",
+      base ^ "budget person|Sandy|100|hard\n",
+      [ "line 4"; "Sandy is not a traveler" ] );
+    ( "person budget amount not a number",
+      base ^ "budget person|Amy|abc|soft\n",
+      [ "line 4"; "bad budget amount" ] );
+    ( "hard category budget rejects an expense over its limit",
+      base
+      ^ "budget category|dining|100|hard\n\
+         expense 1|Amy|dining|200|Lunch|Amy=200\n",
+      [ "line 5"; "Hard dining budget exceeded" ] );
+    ( "hard person budget rejects an expense over its limit",
+      base
+      ^ "budget person|Amy|100|hard\nexpense 1|Amy|dining|200|Lunch|Amy=200\n",
+      [ "line 5"; "Hard budget for Amy exceeded" ] );
     ( "wrong number of fields",
       base ^ "expense 1|Amy|dining|1000|Lunch\n",
       [ "line 4"; "expected 6 fields"; "found 5" ] );
@@ -279,11 +341,14 @@ let damaged =
       "triptab 1\ntrip A\nhotel\n",
       [ "line 3"; "unknown line type" ] );
     ( "budget missing its amount",
-      "triptab 1\ntrip A\nbudget dining\n",
-      [ "line 3"; "expected: budget CATEGORY CENTS" ] );
+      "triptab 1\ntrip A\nbudget category|dining\n",
+      [ "line 3"; "expected: budget category|CATEGORY|CENTS|MODE" ] );
     ( "budget with an extra word",
-      "triptab 1\ntrip A\nbudget dining 100 extra\n",
-      [ "line 3"; "expected: budget CATEGORY CENTS" ] );
+      "triptab 1\ntrip A\nbudget category|dining|100|soft|extra\n",
+      [ "line 3"; "expected: budget category|CATEGORY|CENTS|MODE" ] );
+    ( "old budget syntax is rejected",
+      "triptab 1\ntrip A\nbudget dining 7000\n",
+      [ "line 3"; "expected: budget category|CATEGORY|CENTS|MODE" ] );
   ]
 
 let damaged_test (name, text, pieces) =
@@ -355,6 +420,10 @@ let tests =
          "round trip: scenario 1" >:: test_round_trip_scenario1;
          "round trip: empty trip" >:: test_round_trip_empty;
          "round trip: budgets" >:: test_round_trip_budgets;
+         "round trip: category and person budgets"
+         >:: test_round_trip_category_and_person_budgets;
+         "round trip: person name with spaces"
+         >:: test_round_trip_person_name_with_spaces;
          "round trip: expense order after edit"
          >:: test_round_trip_expense_order;
          "round trip: deleted newest expense" >:: test_round_trip_deleted_newest;

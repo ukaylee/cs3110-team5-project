@@ -28,11 +28,11 @@ type bill = {
     tax, tip, and item-level participants. [Edit_expense {...}] edits an
     existing expense. [Delete_expense id] deletes an expense by ID.
     [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions. [Set_budget (category, amount)]
-    sets a soft category budget. [Set_category_budget (category, amount, mode)]
-    and [Set_person_budget (person, amount, mode)] set category and person
-    budgets with a specified mode. [Report] generates a report. [Help] displays
-    command usage. [Quit] exits the program. *)
+    [Settle] calculates settlement transactions.
+    [Set_category_budget (category, amount, mode)] and
+    [Set_person_budget (person, amount, mode)] set category and person budgets
+    with a specified mode. [Report] generates a report. [Help] displays command
+    usage. [Quit] exits the program. *)
 type t =
   | Add_traveler of Types.person
   | Remove_traveler of Types.person
@@ -55,7 +55,6 @@ type t =
   | List_expenses
   | Balances
   | Settle
-  | Set_budget of Types.category * Money.t
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
   | Report
@@ -332,15 +331,10 @@ let parse input =
       match (parse_money amount, parse_budget_mode mode) with
       | Ok amount, Ok mode -> Ok (Set_person_budget (person, amount, mode))
       | Error msg, _ | _, Error msg -> Error msg)
-  (* category having soft budget by default *)
-  | [ "budget"; category; amount ] -> (
-      match (parse_category category, parse_money amount) with
-      | Ok category, Ok amount -> Ok (Set_budget (category, amount))
-      | Error msg, _ | _, Error msg -> Error msg)
   | "budget" :: _ ->
       Error
-        "Usage: budget CATEGORY AMOUNT | budget category CATEGORY AMOUNT MODE \
-         | budget person NAME AMOUNT MODE (MODE is soft or hard)"
+        "budget category CATEGORY AMOUNT MODE | budget person NAME AMOUNT MODE \
+         (MODE is soft or hard)"
   | "add-expense" :: rest -> parse_add_expense rest
   | "add-bill" :: _ -> parse_add_bill input
   | _ -> Error "Unrecognized command. Type 'help' for available commands."

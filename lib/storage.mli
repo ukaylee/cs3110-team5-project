@@ -13,8 +13,9 @@
     trip Weekend Getaway
     traveler Amy
     traveler Sandy
-    budget dining 7000
-    expense 1|Sandy|travel|4000|Gas station|Amy=1000,Sandy=1000
+    budget category|dining|7000|soft
+    budget person|Amy|5000|hard
+    expense 1|Sandy|travel|4000|Gas station|Amy=2000,Sandy=2000
     v}
 
     - The first line is the header [triptab 1]; anything else is an error.
@@ -26,10 +27,10 @@
     - Blank lines are ignored.
 
     {b Validation.} Loading rebuilds the trip only through {!Trip.create},
-    {!Trip.add_traveler}, {!Expense.make}, {!Trip.add_expense} and
-    {!Trip.set_budget}, so every rule those enforce is checked again. A damaged
-    or hand-edited file produces an [Error], never a half-built trip. Error
-    messages name the line number, e.g.
+    {!Trip.add_traveler}, {!Expense.make}, {!Trip.add_expense},
+    {!Trip.set_category_budget}, and {!Trip.set_person_budget}, so every rule
+    those enforce is checked again. A damaged or hand-edited file produces an
+    [Error], never a half-built trip. Error messages name the line number, e.g.
     ["line 5: Zed is not a traveler on this trip"].
 
     {b Round trip.} For every trip [t] that {!to_string} accepts,

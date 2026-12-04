@@ -110,11 +110,6 @@ val set_person_budget :
     traveler, [amount] is negative, or the proposed hard limit is already
     exceeded by [t]'s expenses. *)
 
-val set_budget : t -> Types.category -> Money.t -> (t, string) result
-(** [set_budget t c m] is [Ok t'], where [t'] is [t] with the soft budget for
-    [c] set to [m], replacing any earlier budget for [c]. It is [Error msg] if
-    [m] is negative. A budget of {!Money.zero} is allowed. *)
-
 val budgets : t -> (Types.category * Money.t) list
 (** [budgets t] is the budget of each category that has one, in the order of
     {!Types.all_categories}. Categories with no budget are omitted. *)

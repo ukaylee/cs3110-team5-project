@@ -29,11 +29,6 @@ let edit_expense session expense =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
-let set_budget session category amount =
-  match Trip.set_budget session.trip category amount with
-  | Error msg -> Error msg
-  | Ok updated_trip -> Ok { trip = updated_trip }
-
 let set_category_budget session category amount mode =
   match Trip.set_category_budget session.trip category amount mode with
   | Error msg -> Error msg
@@ -175,8 +170,6 @@ let apply session command =
       let balances = Balance.compute travelers expenses in
       let payments = Settle.payments balances in
       Ok (session, Settle.to_string payments)
-  | Command.Set_budget (category, amount) ->
-      action_with_message (set_budget session category amount) "Budget updated"
   | Command.Set_category_budget (category, amount, mode) ->
       action_with_message
         (set_category_budget session category amount mode)
@@ -207,7 +200,8 @@ let apply session command =
               "  expenses";
               "  balances";
               "  settle";
-              "  budget CATEGORY AMOUNT";
+              "  budget category CATEGORY AMOUNT soft|hard";
+              "  budget person NAME AMOUNT soft|hard";
               "  report";
               "  help";
               "  quit";

@@ -26,18 +26,15 @@ val edit_expense : t -> Expense.t -> (t, string) result
     identifier as [expense]. This direct operation is implemented; the
     [Command.Edit_expense] dispatch is not yet implemented. *)
 
-val set_budget : t -> Types.category -> Money.t -> (t, string) result
-(** [set_budget session category amount] sets the budget for [category]. *)
-
 val set_category_budget :
   t -> Types.category -> Money.t -> Budget.mode -> (t, string) result
-(** [set_category_budget session category amount mode] sets the budget
-    and mode for [category]. *)
+(** [set_category_budget session category amount mode] sets the budget and mode
+    for [category]. *)
 
 val set_person_budget :
   t -> Types.person -> Money.t -> Budget.mode -> (t, string) result
-(** [set_person_budget session person amount mode] sets the budget
-    and mode for [person]. *)
+(** [set_person_budget session person amount mode] sets the budget and mode for
+    [person]. *)
 
 val add_bill :
   t ->
