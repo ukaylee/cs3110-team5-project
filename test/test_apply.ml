@@ -318,6 +318,17 @@ let test_apply_balance_of_unknown _ =
   expect_error
     (Session.apply (apply_expense_session ()) (Command.Balance_of "Zed"))
 
+let test_apply_balance_of_after_payment _ =
+  let session = apply_expense_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Sandy", "Amy", Money.of_cents 2000, "Venmo"))
+  in
+  let _, sandy = apply_ok session (Command.Balance_of "Sandy") in
+  let _, amy = apply_ok session (Command.Balance_of "Amy") in
+  assert_equal ~printer:Fun.id "Sandy owes $30.00" sandy;
+  assert_equal ~printer:Fun.id "Amy is owed $30.00" amy
+
 let test_apply_settle _ =
   let session = apply_expense_session () in
   let _, message = apply_ok session Command.Settle in
@@ -578,6 +589,8 @@ let apply_balances_suite =
   "Apply / Balances and settle"
   >::: [
          "balances" >:: test_apply_balances;
+         "individual balance" >:: test_apply_balance_of;
+         "balance after payment" >:: test_apply_balance_of_after_payment;
          "settle" >:: test_apply_settle;
          "settle empty" >:: test_apply_settle_empty;
        ]

@@ -106,9 +106,6 @@ let test_balance_of _ =
   | Command.Balance_of "Kaylee" -> ()
   | _ -> assert_failure "Expected Balance_of Kaylee"
 
-let test_balance_no_name _ =
-  assert_bool "expected Error" (Result.is_error (Command.parse "balance"))
-
 let test_balance_usage _ =
   assert_bool "no name" (Result.is_error (Command.parse "balance"));
   assert_bool "two names" (Result.is_error (Command.parse "balance Amy Sandy"))
@@ -289,6 +286,8 @@ let suite =
          "edit expense" >:: test_edit_expense;
          "budget" >:: test_budget;
          "balances" >:: test_balances;
+         "balance NAME" >:: test_balance_of;
+         "invalid balance usage" >:: test_balance_usage;
          "help" >:: test_help;
          "quit" >:: test_quit;
          "invalid command" >:: test_invalid_command;

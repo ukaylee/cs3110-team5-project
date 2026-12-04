@@ -83,11 +83,6 @@ let format_payment payment =
 
 (* formatters subsection end *)
 
-(** [current_balances session] is the net balance of every traveler in
-    [session]'s trip, computed from all of its expenses, in traveler order. *)
-let current_balances session =
-  Balance.compute (Trip.travelers session.trip) (Trip.expenses session.trip)
-
 let split_equally amount people =
   if people = [] then Error "Cannot split an expense among zero travelers."
   else if Money.compare amount Money.zero < 0 then
@@ -210,9 +205,10 @@ let apply session command =
       let balances = Trip.balances session.trip in
       Ok (session, Balance.to_string balances)
   | Command.Balance_of person -> (
-      match Balance.person_to_string (current_balances session) person with
-      | Ok message -> Ok (session, message)
-      | Error msg -> Error msg)
+      let balances = Trip.balances session.trip in
+      match Balance.person_to_string balances person with
+      | Error msg -> Error msg
+      | Ok message -> Ok (session, message))
   | Command.Settle ->
       let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in

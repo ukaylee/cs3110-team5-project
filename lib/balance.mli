@@ -32,6 +32,6 @@ val to_string : t -> string
     Returns ["No travelers yet."] if [b] has no people. *)
 
 val person_to_string : t -> Types.person -> (string, string) result
-(** [person_to_string b p] represents the text printed by the [balance NAME]
-    command for person [p], either ["p is owed $X"], ["p owes $X"], or
-    ["p is settled up"]. Returns [Error msg] if [p] is not in [b]. *)
+(** [person_to_string b p] is the text printed by the [balance NAME] command for
+    person [p], either ["p is owed $X"], ["p owes $X"], or ["p is settled up"].
+    Returns [Error msg] if [p] is not in [b]. *)
