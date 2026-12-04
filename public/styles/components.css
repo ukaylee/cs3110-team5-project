@@ -208,6 +208,11 @@ label.checkbox-option {
   border-bottom: none;
 }
 
+.list-row-actions {
+  display: flex;
+  gap: 12px;
+}
+
 /* Notices */
 
 .notice {
