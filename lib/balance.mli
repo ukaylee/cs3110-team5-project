@@ -87,7 +87,8 @@ val debts_involving : debt list -> Types.person -> debt list
 val debt_to_string : debt -> string
 (** [debt_to_string d] is a header line stating that [d.debtor] owes
     [d.creditor] [d.amount] in dollars, followed by one indented line per
-    reason, positive or negative expenses or payments. *)
+    reason, with positive or negative amounts indicated by expenses or payments.
+*)
 
 val debts_to_string : debt list -> string
 (** [debts_to_string ds] is [debt_to_string] of each debt joined by newlines, or
