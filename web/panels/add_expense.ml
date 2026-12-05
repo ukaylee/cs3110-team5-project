@@ -74,7 +74,9 @@ let rec render_with ~refresh message =
       List.map
         (fun person ->
           let input = Ui.number_input ~placeholder:"0.00" () in
-          Dom_helpers.append exact_group (Ui.field ~label:person input);
+          let field = Ui.field ~label:person input in
+          Dom_helpers.set_element_class field "form-field traveler-amount-field";
+          Dom_helpers.append exact_group field;
           (person, input))
         travelers
     in

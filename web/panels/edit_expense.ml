@@ -106,7 +106,10 @@ let rec render_at ~refresh selected message =
             (match List.assoc_opt person current_shares with
             | Some amount -> input##.value := Js.string (Money.to_string amount)
             | None -> ());
-            Dom_helpers.append exact_group (Ui.field ~label:person input);
+            let field = Ui.field ~label:person input in
+            Dom_helpers.set_element_class field
+              "form-field traveler-amount-field";
+            Dom_helpers.append exact_group field;
             (person, input))
           travelers
       in
