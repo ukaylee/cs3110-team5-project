@@ -29,6 +29,21 @@ let edit_expense session expense =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+let add_payment session payment =
+  match Trip.add_payment session.trip payment with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let edit_payment session payment =
+  match Trip.edit_payment session.trip payment with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let delete_payment session id =
+  match Trip.delete_payment session.trip id with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
 let set_category_budget session category amount mode =
   match Trip.set_category_budget session.trip category amount mode with
   | Error msg -> Error msg
@@ -64,6 +79,12 @@ let format_expense expense =
     (Expense.payer expense)
     (Money.to_string (Expense.total expense))
     shares
+
+let format_payment payment =
+  Printf.sprintf "%d: %s pays %s $%s | %s" (Payment.id payment)
+    (Payment.payer payment) (Payment.payee payment)
+    (Money.to_string (Payment.amount payment))
+    (Payment.description payment)
 
 (* formatters subsection end *)
 
@@ -159,15 +180,37 @@ let apply session command =
         else expenses |> List.map format_expense |> String.concat "\n"
       in
       Ok (session, message)
+  | Command.Add_payment (payer, payee, amount, description) -> (
+      let id = Trip.next_payment_id session.trip in
+      match Payment.make ~id ~payer ~payee ~amount ~description with
+      | Error msg -> Error msg
+      | Ok payment ->
+          action_with_message
+            (add_payment session payment)
+            ("Added payment: " ^ description))
+  | Command.Edit_payment { id; payer; payee; amount; description } -> (
+      match Payment.make ~id ~payer ~payee ~amount ~description with
+      | Error msg -> Error msg
+      | Ok payment ->
+          action_with_message
+            (edit_payment session payment)
+            ("Edited payment: " ^ string_of_int id))
+  | Command.Delete_payment id ->
+      action_with_message
+        (delete_payment session id)
+        ("Deleted payment: " ^ string_of_int id)
+  | Command.List_payments ->
+      let payments = Trip.payments session.trip in
+      let message =
+        if payments = [] then "No payments yet."
+        else payments |> List.map format_payment |> String.concat "\n"
+      in
+      Ok (session, message)
   | Command.Balances ->
-      let travelers = Trip.travelers session.trip in
-      let expenses = Trip.expenses session.trip in
-      let balances = Balance.compute travelers expenses in
+      let balances = Trip.balances session.trip in
       Ok (session, Balance.to_string balances)
   | Command.Settle ->
-      let travelers = Trip.travelers session.trip in
-      let expenses = Trip.expenses session.trip in
-      let balances = Balance.compute travelers expenses in
+      let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in
       Ok (session, Settle.to_string payments)
   | Command.Set_category_budget (category, amount, mode) ->
@@ -184,6 +227,8 @@ let apply session command =
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Save _ ->
+      Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
       Ok
         ( session,
@@ -198,11 +243,16 @@ let apply session command =
               "  edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION";
               "  delete-expense ID";
               "  expenses";
+              "  add-payment PAYER PAYEE AMOUNT | DESCRIPTION";
+              "  edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION";
+              "  delete-payment ID";
+              "  payments";
               "  balances";
               "  settle";
               "  budget category CATEGORY AMOUNT soft|hard";
               "  budget person NAME AMOUNT soft|hard";
               "  report";
+              "  save [FILE]";
               "  help";
               "  quit";
             ] )

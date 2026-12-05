@@ -2,6 +2,9 @@
 
 (rule
  (target index.html)
- (deps index.template.html main.bc.js style.css)
+ (deps
+  index.template.html
+  main.bc.js
+  (source_tree styles))
  (action
   (copy index.template.html index.html)))

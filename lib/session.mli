@@ -26,6 +26,16 @@ val edit_expense : t -> Expense.t -> (t, string) result
     identifier as [expense]. This direct operation is implemented; the
     [Command.Edit_expense] dispatch is not yet implemented. *)
 
+val add_payment : t -> Payment.t -> (t, string) result
+(** [add_payment session payment] adds a payment to the trip. *)
+
+val edit_payment : t -> Payment.t -> (t, string) result
+(** [edit_payment session payment] replaces an existing payment with the same
+    identifier as [payment]. *)
+
+val delete_payment : t -> int -> (t, string) result
+(** [delete_payment session id] removes the payment with identifier [id]. *)
+
 val set_category_budget :
   t -> Types.category -> Money.t -> Budget.mode -> (t, string) result
 (** [set_category_budget session category amount mode] sets the budget and mode
