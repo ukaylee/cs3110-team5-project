@@ -1,62 +1,9 @@
 open Trip_tab
-open Js_of_ocaml
 
-let category_label = function
-  | Types.Travel -> "Travel"
-  | Types.Lodging -> "Lodging"
-  | Types.Dining -> "Dining"
-  | Types.Shopping -> "Shopping"
-  | Types.Other -> "Other"
-
-(** [collect results] is [Ok values] if every element of [results] is [Ok v], in
-    order, and otherwise the first [Error msg] encountered. *)
-let rec collect = function
-  | [] -> Ok []
-  | Error msg :: _ -> Error msg
-  | Ok value :: rest -> (
-      match collect rest with
-      | Ok values -> Ok (value :: values)
-      | Error msg -> Error msg)
-
-(** [equal_shares total participants] is the result of splitting [total] evenly
-    among [participants] using {!Money.split_evenly}, or [Error msg] if
-    [participants] is empty. *)
-let equal_shares total participants =
-  if participants = [] then
-    Error "Select at least one traveler to split this expense with."
-  else
-    let amounts = Money.split_evenly total (List.length participants) in
-    Ok (List.combine participants amounts)
-
-(** [exact_shares total inputs] reads one optional amount per [(person, input)]
-    pair in [inputs] (a blank input means that person has no share), and is
-    [Ok shares] if every entered amount is valid and the shares sum to exactly
-    [total], or [Error msg] otherwise. *)
-let exact_shares total inputs =
-  let entries =
-    List.filter_map
-      (fun (person, input) ->
-        let raw = String.trim (Ui.input_value input) in
-        if raw = "" then None
-        else
-          match Money.of_string raw with
-          | Some amount -> Some (Ok (person, amount))
-          | None ->
-              Some (Error (Printf.sprintf "Invalid amount for %s." person)))
-      inputs
-  in
-  match collect entries with
-  | Error msg -> Error msg
-  | Ok [] -> Error "Enter at least one exact share."
-  | Ok shares ->
-      let sum = Money.sum (List.map snd shares) in
-      if Money.equal sum total then Ok shares
-      else
-        Error
-          (Printf.sprintf "Exact shares add up to $%s but the total is $%s."
-             (Money.to_string sum) (Money.to_string total))
-
-let rec render ~refresh =
+(** [render_with ~refresh message] clears the panel and draws an empty Add
+    Expense form built from the current trip. If [message] is [Some text],
+    [text] is shown as a success message below the button. *)
+let rec render_with ~refresh message =
   Ui.clear_panel ();
   let container = Ui.panel_content () in
   let trip = Web_session.trip () in
@@ -81,12 +28,8 @@ let rec render ~refresh =
     in
     Dom_helpers.append container (Ui.field ~label:"Paid by" payer_select);
 
-    let category_select =
-      Ui.dropdown
-        (List.map
-           (fun c -> (Types.category_to_string c, category_label c))
-           Types.all_categories)
-    in
+    let category_select = Ui.dropdown Expense_form.category_options in
+
     Dom_helpers.append container (Ui.field ~label:"Category" category_select);
 
     (* Split method *)
@@ -94,6 +37,7 @@ let rec render ~refresh =
     let equal_radio =
       Ui.radio ~name:"split-method" ~value:"equal" ~checked:true ()
     in
+    (* Participants, used for an equal split. *)
     let exact_radio = Ui.radio ~name:"split-method" ~value:"exact" () in
     Dom_helpers.append radio_group
       (Ui.labeled_option ~class_name:"radio-option" ~label:"Split equally"
@@ -102,9 +46,8 @@ let rec render ~refresh =
       (Ui.labeled_option ~class_name:"radio-option" ~label:"Enter exact amounts"
          exact_radio);
     Dom_helpers.append container radio_group;
-
-    (* Participants, used for an equal split. *)
-    Dom_helpers.append container
+    let equal_section = Ui.container () in
+    Dom_helpers.append equal_section
       (Ui.help_text "For an equal split, select who shares this expense:");
     let checkbox_group = Ui.container ~class_name:"checkbox-group" () in
     let participant_checkboxes =
@@ -117,7 +60,8 @@ let rec render ~refresh =
           (person, checkbox))
         travelers
     in
-    Dom_helpers.append container checkbox_group;
+    Dom_helpers.append equal_section checkbox_group;
+    Dom_helpers.append container equal_section;
 
     (* One amount field per traveler, used for an exact split. *)
     let exact_section = Ui.container () in
@@ -138,25 +82,18 @@ let rec render ~refresh =
     Dom_helpers.append container exact_section;
 
     (* Disable exact amounts by default because equal splitting is selected. *)
-    let set_exact_enabled enabled =
-      List.iter
-        (fun (_, input) -> input##.disabled := Js.bool (not enabled))
-        exact_inputs;
-
-      if enabled then
-        exact_section##.classList##remove (Js.string "disabled-section")
-      else exact_section##.classList##add (Js.string "disabled-section")
-    in
-
-    set_exact_enabled false;
-
-    Ui.on_click equal_radio (fun () -> set_exact_enabled false);
-    Ui.on_click exact_radio (fun () -> set_exact_enabled true);
+    Expense_form.wire_split_toggle ~equal_radio ~exact_radio ~equal_section
+      ~equal_inputs:(List.map snd participant_checkboxes)
+      ~exact_section
+      ~exact_inputs:(List.map snd exact_inputs);
 
     let submit = Ui.button ~class_name:"button-full" "Add Expense" in
     Dom_helpers.append container submit;
     let feedback = Ui.container ~class_name:"form-feedback" () in
     Dom_helpers.append container feedback;
+    Option.iter
+      (fun text -> Dom_helpers.append feedback (Ui.success_message text))
+      message;
 
     Ui.on_click submit (fun () ->
         Dom_helpers.set_element_text feedback "";
@@ -187,8 +124,12 @@ let rec render ~refresh =
                     |> List.filter (fun (_, checkbox) -> Ui.is_checked checkbox)
                     |> List.map fst
                   in
-                  equal_shares total selected
-                else exact_shares total exact_inputs
+                  Expense_form.equal_shares total selected
+                else
+                  Expense_form.exact_shares total
+                    (List.map
+                       (fun (person, input) -> (person, Ui.input_value input))
+                       exact_inputs)
               in
               match shares_result with
               | Error msg -> Dom_helpers.append feedback (Ui.error_message msg)
@@ -208,8 +149,10 @@ let rec render ~refresh =
                       with
                       | Ok () ->
                           refresh ();
-                          Dom_helpers.append feedback
-                            (Ui.notice "Expense updated successfully!")
+                          render_with ~refresh
+                            (Some "Expense added successfully!")
                       | Error msg ->
                           Dom_helpers.append feedback (Ui.error_message msg)))))
   end
+
+let render ~refresh = render_with ~refresh None

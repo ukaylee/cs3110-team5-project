@@ -1,69 +1,12 @@
 open Trip_tab
 open Js_of_ocaml
 
-let category_label = function
-  | Types.Travel -> "Travel"
-  | Types.Lodging -> "Lodging"
-  | Types.Dining -> "Dining"
-  | Types.Shopping -> "Shopping"
-  | Types.Other -> "Other"
-
-(** [option_label expense] is the text shown for [expense] in the dropdown, e.g.
-    ["#3 Souvenirs — $15.00"]. *)
-let option_label expense =
-  Printf.sprintf "#%d %s — $%s" (Expense.id expense)
-    (Expense.description expense)
-    (Money.to_string (Expense.total expense))
-
-(** [collect results] is [Ok values] if every element of [results] is [Ok v], in
-    order, and otherwise the first [Error msg] encountered. *)
-let rec collect = function
-  | [] -> Ok []
-  | Error msg :: _ -> Error msg
-  | Ok value :: rest -> (
-      match collect rest with
-      | Ok values -> Ok (value :: values)
-      | Error msg -> Error msg)
-
-(** [equal_shares total participants] is the result of splitting [total] evenly
-    among [participants] using {!Money.split_evenly}, or [Error msg] if
-    [participants] is empty. *)
-let equal_shares total participants =
-  if participants = [] then
-    Error "Select at least one traveler to split this expense with."
-  else
-    let amounts = Money.split_evenly total (List.length participants) in
-    Ok (List.combine participants amounts)
-
-(** [exact_shares total inputs] reads one optional amount per [(person, input)]
-    pair in [inputs] (a blank input means that person has no share), and is
-    [Ok shares] if every entered amount is valid and the shares sum to exactly
-    [total], or [Error msg] otherwise. *)
-let exact_shares total inputs =
-  let entries =
-    List.filter_map
-      (fun (person, input) ->
-        let raw = String.trim (Ui.input_value input) in
-        if raw = "" then None
-        else
-          match Money.of_string raw with
-          | Some amount -> Some (Ok (person, amount))
-          | None ->
-              Some (Error (Printf.sprintf "Invalid amount for %s." person)))
-      inputs
-  in
-  match collect entries with
-  | Error msg -> Error msg
-  | Ok [] -> Error "Enter at least one exact share."
-  | Ok shares ->
-      let sum = Money.sum (List.map snd shares) in
-      if Money.equal sum total then Ok shares
-      else
-        Error
-          (Printf.sprintf "Exact shares add up to $%s but the total is $%s."
-             (Money.to_string sum) (Money.to_string total))
-
-let rec render ~refresh =
+(** [render_at ~refresh selected message] clears the panel and draws the Edit
+    Expense panel from the current trip. The dropdown starts on the expense with
+    id [selected] if it still exists, and on the first expense otherwise. If
+    [message] is [Some text], [text] is shown as a success message below the
+    Save button. *)
+let rec render_at ~refresh selected message =
   Ui.clear_panel ();
   let container = Ui.panel_content () in
   let trip = Web_session.trip () in
@@ -76,7 +19,7 @@ let rec render ~refresh =
     let options =
       List.map
         (fun expense ->
-          (string_of_int (Expense.id expense), option_label expense))
+          (string_of_int (Expense.id expense), Expense_form.option_label expense))
         expenses
     in
     let expense_select = Ui.dropdown options in
@@ -85,14 +28,10 @@ let rec render ~refresh =
     let form_container = Ui.container () in
     Dom_helpers.append container form_container;
 
-    let feedback = Ui.container () in
-
     (* [render_form expense] clears [form_container] and rebuilds the edit form,
-       pre-filled with [expense]'s current values. Ui has no setter for an
-       input's value, so this reaches into Js_of_ocaml directly. *)
-    let render_form expense =
+       pre-filled with [expense]'s current values. *)
+    let render_form expense message =
       Dom_helpers.set_element_text form_container "";
-      Dom_helpers.set_element_text feedback "";
 
       let description_input = Ui.text_input () in
       description_input##.value := Js.string (Expense.description expense);
@@ -111,12 +50,7 @@ let rec render ~refresh =
       payer_select##.value := Js.string (Expense.payer expense);
       Dom_helpers.append form_container (Ui.field ~label:"Paid by" payer_select);
 
-      let category_select =
-        Ui.dropdown
-          (List.map
-             (fun c -> (Types.category_to_string c, category_label c))
-             Types.all_categories)
-      in
+      let category_select = Ui.dropdown Expense_form.category_options in
       category_select##.value :=
         Js.string (Types.category_to_string (Expense.category expense));
       Dom_helpers.append form_container
@@ -141,7 +75,8 @@ let rec render ~refresh =
 
       let current_shares = Expense.shares expense in
 
-      Dom_helpers.append form_container
+      let equal_section = Ui.container () in
+      Dom_helpers.append equal_section
         (Ui.help_text "For an equal split, select who shares this expense:");
       let checkbox_group = Ui.container ~class_name:"checkbox-group" () in
       let participant_checkboxes =
@@ -155,14 +90,14 @@ let rec render ~refresh =
             (person, checkbox))
           travelers
       in
-      Dom_helpers.append form_container checkbox_group;
+      Dom_helpers.append equal_section checkbox_group;
+      Dom_helpers.append form_container equal_section;
 
-      Dom_helpers.append form_container
+      let exact_section = Ui.container () in
+      Dom_helpers.append exact_section
         (Ui.help_text
            "For an exact split, enter each traveler's share (leave others \
             blank):");
-
-      let exact_section = Ui.container () in
       let exact_group = Ui.container ~class_name:"checkbox-group" () in
       let exact_inputs =
         List.map
@@ -178,26 +113,17 @@ let rec render ~refresh =
       Dom_helpers.append exact_section exact_group;
       Dom_helpers.append form_container exact_section;
 
-      let set_exact_enabled enabled =
-        List.iter
-          (fun (_, input) -> input##.disabled := Js.bool (not enabled))
-          exact_inputs;
-
-        if enabled then
-          exact_section##.classList##remove (Js.string "disabled-section")
-        else exact_section##.classList##add (Js.string "disabled-section")
-      in
-
-      set_exact_enabled true;
-
-      Ui.on_click equal_radio (fun () -> set_exact_enabled false);
-      Ui.on_click exact_radio (fun () -> set_exact_enabled true);
+      Expense_form.wire_split_toggle ~equal_radio ~exact_radio ~equal_section
+        ~equal_inputs:(List.map snd participant_checkboxes)
+        ~exact_section
+        ~exact_inputs:(List.map snd exact_inputs);
       let submit = Ui.button ~class_name:"button-full" "Save Changes" in
       Dom_helpers.append form_container submit;
-      Dom_helpers.append form_container feedback;
-
       let feedback = Ui.container ~class_name:"form-feedback" () in
-      Dom_helpers.append container feedback;
+      Dom_helpers.append form_container feedback;
+      Option.iter
+        (fun text -> Dom_helpers.append feedback (Ui.success_message text))
+        message;
 
       Ui.on_click submit (fun () ->
           Dom_helpers.set_element_text feedback "";
@@ -231,8 +157,12 @@ let rec render ~refresh =
                           Ui.is_checked checkbox)
                       |> List.map fst
                     in
-                    equal_shares total selected
-                  else exact_shares total exact_inputs
+                    Expense_form.equal_shares total selected
+                  else
+                    Expense_form.exact_shares total
+                      (List.map
+                         (fun (person, input) -> (person, Ui.input_value input))
+                         exact_inputs)
                 in
                 match shares_result with
                 | Error msg ->
@@ -252,8 +182,9 @@ let rec render ~refresh =
                         with
                         | Ok () ->
                             refresh ();
-                            Dom_helpers.append feedback
-                              (Ui.notice "Expense edited successfully!")
+                            render_at ~refresh
+                              (Some (Expense.id updated))
+                              (Some "Expense edited successfully!")
                         | Error msg ->
                             Dom_helpers.append feedback (Ui.error_message msg)))
                 ))
@@ -263,9 +194,17 @@ let rec render ~refresh =
       Dom_html.handler (fun _ ->
           let id = int_of_string (Ui.dropdown_value expense_select) in
           (match List.find_opt (fun e -> Expense.id e = id) expenses with
-          | Some expense -> render_form expense
+          | Some expense -> render_form expense None
           | None -> ());
           Js._true);
 
-    render_form (List.hd expenses)
+    let initial =
+      Option.bind selected (fun id ->
+          List.find_opt (fun e -> Expense.id e = id) expenses)
+      |> Option.value ~default:(List.hd expenses)
+    in
+    expense_select##.value := Js.string (string_of_int (Expense.id initial));
+    render_form initial message
   end
+
+let render ~refresh = render_at ~refresh None None
