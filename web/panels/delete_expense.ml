@@ -1,25 +1,26 @@
 open Trip_tab
 
-(** [option_label expense] is the text shown for [expense] in the dropdown, e.g.
-    ["#3 Souvenirs — $15.00"]. *)
-let option_label expense =
-  Printf.sprintf "#%d %s — $%s" (Expense.id expense)
-    (Expense.description expense)
-    (Money.to_string (Expense.total expense))
-
-let rec render ~refresh =
+(** [render_with ~refresh message] clears the panel and draws the Delete Expense
+    form from the current trip. If [message] is [Some text], [text] is shown as
+    a success message: below the button, or above the "no expenses" notice when
+    the trip has no expenses left. *)
+let rec render_with ~refresh message =
   Ui.clear_panel ();
   let container = Ui.panel_content () in
   let trip = Web_session.trip () in
   let expenses = Trip.expenses trip in
 
-  if expenses = [] then
+  if expenses = [] then begin
+    Option.iter
+      (fun text -> Dom_helpers.append container (Ui.success_message text))
+      message;
     Dom_helpers.append container (Ui.notice "There are no expenses to delete.")
+  end
   else begin
     let options =
       List.map
         (fun expense ->
-          (string_of_int (Expense.id expense), option_label expense))
+          (string_of_int (Expense.id expense), Expense_form.option_label expense))
         expenses
     in
     let expense_select = Ui.dropdown options in
@@ -30,6 +31,9 @@ let rec render ~refresh =
 
     let feedback = Ui.container ~class_name:"form-feedback" () in
     Dom_helpers.append container feedback;
+    Option.iter
+      (fun text -> Dom_helpers.append feedback (Ui.success_message text))
+      message;
 
     Ui.on_click submit (fun () ->
         Dom_helpers.set_element_text feedback "";
@@ -41,7 +45,8 @@ let rec render ~refresh =
         with
         | Ok () ->
             refresh ();
-            Dom_helpers.append feedback
-              (Ui.notice "Expense deleted successfully!")
+            render_with ~refresh (Some "Expense deleted successfully!")
         | Error msg -> Dom_helpers.append feedback (Ui.error_message msg))
   end
+
+let render ~refresh = render_with ~refresh None
