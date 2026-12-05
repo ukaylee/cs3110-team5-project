@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Balances panel. See view_balances.mli for its spec. *)
+(* Placeholder: replace with the Balances panel. See view_balances.mli for its
+   spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();

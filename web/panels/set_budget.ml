@@ -1,4 +1,5 @@
-(* Placeholder: replace with the Set Budget panel. See set_budget.mli for its spec. *)
+(* Placeholder: replace with the Set Budget panel. See set_budget.mli for its
+   spec. *)
 
 let render ~refresh:_ =
   Ui.clear_panel ();
