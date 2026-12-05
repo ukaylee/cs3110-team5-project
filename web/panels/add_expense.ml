@@ -130,7 +130,9 @@ let rec render ~refresh =
       List.map
         (fun person ->
           let input = Ui.number_input ~placeholder:"0.00" () in
-          Dom_helpers.append exact_group (Ui.field ~label:person input);
+          let field = Ui.field ~label:person input in
+          Dom_helpers.set_element_class field "form-field traveler-amount-field";
+          Dom_helpers.append exact_group field;
           (person, input))
         travelers
     in
@@ -139,13 +141,24 @@ let rec render ~refresh =
 
     (* Disable exact amounts by default because equal splitting is selected. *)
     let set_exact_enabled enabled =
+      (* Enable exact amount inputs only when exact splitting is selected. *)
       List.iter
         (fun (_, input) -> input##.disabled := Js.bool (not enabled))
         exact_inputs;
 
-      if enabled then
-        exact_section##.classList##remove (Js.string "disabled-section")
-      else exact_section##.classList##add (Js.string "disabled-section")
+      (* Enable participant checkboxes only when equal splitting is selected. *)
+      List.iter
+        (fun (_, checkbox) -> checkbox##.disabled := Js.bool enabled)
+        participant_checkboxes;
+
+      if enabled then begin
+        exact_section##.classList##remove (Js.string "disabled-section");
+        checkbox_group##.classList##add (Js.string "disabled-section")
+      end
+      else begin
+        exact_section##.classList##add (Js.string "disabled-section");
+        checkbox_group##.classList##remove (Js.string "disabled-section")
+      end
     in
 
     set_exact_enabled false;

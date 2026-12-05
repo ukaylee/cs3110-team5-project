@@ -171,7 +171,10 @@ let rec render ~refresh =
             (match List.assoc_opt person current_shares with
             | Some amount -> input##.value := Js.string (Money.to_string amount)
             | None -> ());
-            Dom_helpers.append exact_group (Ui.field ~label:person input);
+            let field = Ui.field ~label:person input in
+            Dom_helpers.set_element_class field
+              "form-field traveler-amount-field";
+            Dom_helpers.append exact_group field;
             (person, input))
           travelers
       in
@@ -183,12 +186,20 @@ let rec render ~refresh =
           (fun (_, input) -> input##.disabled := Js.bool (not enabled))
           exact_inputs;
 
-        if enabled then
-          exact_section##.classList##remove (Js.string "disabled-section")
-        else exact_section##.classList##add (Js.string "disabled-section")
-      in
+        List.iter
+          (fun (_, checkbox) -> checkbox##.disabled := Js.bool enabled)
+          participant_checkboxes;
 
-      set_exact_enabled true;
+        if enabled then begin
+          exact_section##.classList##remove (Js.string "disabled-section");
+          checkbox_group##.classList##add (Js.string "disabled-section")
+        end
+        else begin
+          exact_section##.classList##add (Js.string "disabled-section");
+          checkbox_group##.classList##remove (Js.string "disabled-section")
+        end
+      in
+      set_exact_enabled false;
 
       Ui.on_click equal_radio (fun () -> set_exact_enabled false);
       Ui.on_click exact_radio (fun () -> set_exact_enabled true);
