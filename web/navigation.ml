@@ -26,7 +26,23 @@ type panel_info = {
 
 let current = ref Welcome
 let get () = !current
-let set screen = current := screen
+
+let set screen =
+  current := screen;
+
+  Dom_helpers.hide "welcome-screen";
+  Dom_helpers.hide "new-trip-screen";
+  Dom_helpers.hide "dashboard-screen";
+  Dom_helpers.hide "trip-name";
+  Dom_helpers.hide "trip-controls";
+
+  match screen with
+  | Welcome -> Dom_helpers.show "welcome-screen"
+  | NewTrip -> Dom_helpers.show "new-trip-screen"
+  | Dashboard _ ->
+      Dom_helpers.show "dashboard-screen";
+      Dom_helpers.show "trip-name";
+      Dom_helpers.show "trip-controls"
 
 let panels =
   [

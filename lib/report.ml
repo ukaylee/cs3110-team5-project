@@ -30,54 +30,90 @@ let totals_by_person people expenses =
       (person, person_total))
     people
 
-(** [format_report people expenses budget] returns a human-readable summary
+(** [format_report people expenses budgets] returns a human-readable summary
     report of per-category spending and budgeting statuses, as well as
-    per-person assigned shares of expenses. *)
+    per-person assigned shares and budgeting statuses. *)
 let format_report people expenses budgets =
+  let status_text status =
+    match status with
+    | Budget.Overbudget overage ->
+        Printf.sprintf "OVERBUDGET by $%s" (Money.to_string overage)
+    | Budget.Urgent_warning remaining ->
+        Printf.sprintf "URGENT - only $%s remaining" (Money.to_string remaining)
+    | Budget.Preliminary_warning remaining ->
+        Printf.sprintf "APPROACHING LIMIT - $%s remaining"
+          (Money.to_string remaining)
+    | Budget.Within_budget remaining ->
+        Printf.sprintf "WITHIN BUDGET - $%s left" (Money.to_string remaining)
+    | Budget.Unbudgeted -> "NO BUDGET SET"
+    (* branch never reached, only here for pattern match exhaustiveness*)
+  in
   let category_report =
     List.map
       (fun (category, category_total) ->
-        let category_name = Types.category_to_string category in
-        match Budget.get budgets category with
+        let category_name =
+          "["
+          ^ (Types.category_to_string category |> String.capitalize_ascii)
+          ^ "]"
+        in
+        match Budget.get_category_limit budgets category with
         | None ->
-            Printf.sprintf "| %s: spending ~ $%s [no budget set for category]"
+            Printf.sprintf
+              "%s\n  Spent     $%s\n  Budget    Not set\n  Status    N/A"
               category_name
               (Money.to_string category_total)
         | Some budget ->
             let status =
-              Budget.compare_spending budgets category category_total
+              Budget.compare_category_spending budgets category
+                category_total
             in
-            Printf.sprintf "| %s: spending ~ $%s [%s]" category_name
+            let mode =
+              match budget.mode with
+              | Budget.Soft -> "SOFT"
+              | Budget.Hard -> "HARD"
+            in
+            Printf.sprintf
+              "%s\n  Spent     $%s\n  Budget    $%s (%s)\n  Status    %s"
+              category_name
               (Money.to_string category_total)
-              begin match status with
-              | Budget.Overbudget budget_exceeded_by ->
-                  Printf.sprintf "OVERBUDGET by $%s"
-                    (Money.to_string budget_exceeded_by)
-              | Budget.Urgent_warning remaining ->
-                  Printf.sprintf
-                    "CUTTING IT CLOSE - $%s until budget reached (5%% of \
-                     budget remaining)"
-                    (Money.to_string remaining)
-              | Budget.Preliminary_warning remaining ->
-                  Printf.sprintf
-                    "FAST APPROACHING - $%s until budget reached (15%% of \
-                     budget remaining)"
-                    (Money.to_string remaining)
-              | Budget.Within_budget remaining ->
-                  Printf.sprintf "WITHIN BUDGET - $%s until budget reached"
-                    (Money.to_string remaining)
-              | Budget.Unbudgeted -> "UNBUDGETED"
-              end)
+              (Money.to_string budget.amount)
+              mode (status_text status))
       (totals_by_category expenses)
   in
   let person_report =
     List.map
       (fun (person, person_total) ->
-        Printf.sprintf "| %s: $%s" person (Money.to_string person_total))
+        match Budget.get_person_limit budgets person with
+        | None ->
+            Printf.sprintf
+              "%s ~\n  Share     $%s\n  Budget    Not set\n  Status    N/A"
+              person
+              (Money.to_string person_total)
+        | Some budget ->
+            let status =
+              Budget.compare_person_spending budgets person person_total
+            in
+            let mode =
+              match budget.mode with
+              | Budget.Soft -> "SOFT"
+              | Budget.Hard -> "HARD"
+            in
+            Printf.sprintf
+              "%s ~\n  Share     $%s\n  Budget    $%s (%s)\n  Status    %s"
+              person
+              (Money.to_string person_total)
+              (Money.to_string budget.amount)
+              mode (status_text status))
       (totals_by_person people expenses)
   in
   String.concat "\n"
-    ([ "EXPENSE REPORT"; "Spending by category: " ]
-    @ category_report
-    @ [ ""; "Spending by person: " ]
-    @ person_report)
+    ([
+       "TRIP EXPENSE REPORT";
+       "===================";
+       "";
+       "SPENDING BY CATEGORY";
+       "-----------------";
+     ]
+    @ List.concat_map (fun entry -> [ entry; "" ]) category_report
+    @ [ "ASSIGNED SHARES BY TRAVELER"; "---------------------------" ]
+    @ List.concat_map (fun entry -> [ entry; "" ]) person_report)
