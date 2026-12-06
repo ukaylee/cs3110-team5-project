@@ -1,6 +1,6 @@
 (** Dashboard panel for setting category and traveler budgets.
 
-    Shows a Category tab and a Person tab, opening on Category. Each tab has a
+    Shows a Category tab and a Traveler tab, opening on Category. Each tab has a
     form for choosing a category (shown capitalized) or an existing traveler, a
     monetary amount to set as the limit (surrounding whitespace is ignored), and
     Soft or Hard mode, followed by the currently configured budgets of that

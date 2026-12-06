@@ -40,7 +40,7 @@ let rec draw ~refresh target =
   (* Category / Person tabs *)
   let tabs = Ui.container ~class_name:"toggle-group" () in
   let category_tab = tab_button ~label:"Category" ~active:(target = Category) in
-  let person_tab = tab_button ~label:"Person" ~active:(target = Person) in
+  let person_tab = tab_button ~label:"Traveler" ~active:(target = Person) in
   Dom_helpers.append tabs category_tab;
   Dom_helpers.append tabs person_tab;
   Dom_helpers.append container tabs;
@@ -50,10 +50,6 @@ let rec draw ~refresh target =
   match target with
   | Category -> (
       (* Category budget form *)
-      let category_heading = Ui.container ~class_name:"subsection-heading" () in
-      Dom_helpers.set_element_text category_heading "Category Budgets";
-      Dom_helpers.append container category_heading;
-
       let category =
         Ui.dropdown
           (("", "Choose category")
@@ -139,10 +135,6 @@ let rec draw ~refresh target =
             limits)
   | Person -> (
       (* Person budget form *)
-      let person_heading = Ui.container ~class_name:"subsection-heading" () in
-      Dom_helpers.set_element_text person_heading "Traveler Budgets";
-      Dom_helpers.append container person_heading;
-
       let travelers = Trip.travelers trip in
       (match travelers with
       | [] ->
