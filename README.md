@@ -25,7 +25,8 @@ The browser interface is currently under development.
 - **Expense tracking:** Add, edit, delete, and list expenses.
 - **Flexible expense splitting:** Split expenses equally among all travelers, equally among selected travelers, or using exact amounts.
 - **Itemized bill splitting:** Assign individual items to specific travelers and distribute tax and tip proportionally.
-- **Balance calculations:** View each traveler's net balance based on what they paid and owe.
+- **Balance calculations:** View each traveler's net balance based on what they paid and owe, for everyone or one traveler at a time. Adding, editing, or deleting an expense shows how it changed each traveler's balance.
+- **Pairwise debts:** See who owes whom directly, and which expenses and payments caused each debt.
 - **Settlements:** Calculate payments needed to settle debts between travelers.
 - **Budget tracking:** Set spending budgets for different expense categories.
 - **Expense reports:** View summaries of spending by category and traveler.
@@ -112,6 +113,8 @@ After making changes to the frontend, rebuild the browser application and refres
 | `expenses` | List all expenses |
 | `payments` | List all recorded payments |
 | `balances` | Display travelers' net balances |
+| `balance NAME` | Display one traveler's net balance |
+| `debts` | List who owes whom directly, with the expenses and payments behind each debt |
 | `settle` | Calculate settlement payments |
 | `budget CATEGORY AMOUNT` | Set a category budget |
 | `report` | Generate an expense report |
@@ -143,7 +146,7 @@ Both interfaces use the same backend modules in `lib/`, allowing expense calcula
 
 ### Automated Testing
 
-The project uses OUnit for unit testing. Tests cover trip management, expense splitting, itemized bills, command execution, balance calculations, settlements, budgets, and error handling.
+The project uses OUnit for unit testing, QCheck for randomized property tests, and Cram for end-to-end tests of the terminal program (`test/main.t`). Tests cover trip management, expense splitting, itemized bills, command execution, balance calculations, pairwise debts, settlements, budgets, and error handling.
 
 Run all automated tests:
 

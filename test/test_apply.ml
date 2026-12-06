@@ -306,6 +306,29 @@ let test_apply_balances _ =
   assert_contains message "Sandy";
   assert_contains message "50.00"
 
+let test_apply_balance_of _ =
+  let session = apply_expense_session () in
+  let updated, message = apply_ok session (Command.Balance_of "Sandy") in
+  assert_equal "Sandy owes $50.00" message;
+  assert_equal
+    (Trip.expenses (Session.trip session))
+    (Trip.expenses (Session.trip updated))
+
+let test_apply_balance_of_unknown _ =
+  expect_error
+    (Session.apply (apply_expense_session ()) (Command.Balance_of "Zed"))
+
+let test_apply_balance_of_after_payment _ =
+  let session = apply_expense_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Sandy", "Amy", Money.of_cents 2000, "Venmo"))
+  in
+  let _, sandy = apply_ok session (Command.Balance_of "Sandy") in
+  let _, amy = apply_ok session (Command.Balance_of "Amy") in
+  assert_equal ~printer:Fun.id "Sandy owes $30.00" sandy;
+  assert_equal ~printer:Fun.id "Amy is owed $30.00" amy
+
 let test_apply_settle _ =
   let session = apply_expense_session () in
   let _, message = apply_ok session Command.Settle in
@@ -538,6 +561,89 @@ let test_apply_settle_reflects_payment _ =
   let _, message = apply_ok session Command.Settle in
   assert_equal "Everyone is settled up." message
 
+(* APPLY: balance effects and debts *)
+let test_apply_add_expense_effect _ =
+  let _, message =
+    apply_ok (make_expense_session ())
+      (Command.Add_expense
+         ("Amy", Types.Dining, Money.of_cents 1000, Command.Equal_all, "Lunch"))
+  in
+  assert_equal ~printer:Fun.id
+    "Added expense #1: Lunch\n\
+    \  Amy paid $10.00 for dining\n\
+    \  Effect: Amy is owed $5.00, Sandy owes $5.00"
+    message
+
+let test_apply_edit_expense_effect _ =
+  let _, message =
+    apply_ok (apply_expense_session ())
+      (edit_command 1 (Money.of_cents 6000) Command.Equal_all)
+  in
+  assert_equal ~printer:Fun.id
+    "Edited expense #1: Updated dinner\n\
+    \  Amy paid $60.00 for dining\n\
+    \  Effect: Amy owes $20.00, Sandy is owed $20.00"
+    message
+
+let test_apply_delete_expense_effect _ =
+  let _, message =
+    apply_ok (apply_expense_session ()) (Command.Delete_expense 1)
+  in
+  assert_equal ~printer:Fun.id
+    "Deleted expense #1: Hotel\n\
+    \  Amy paid $100.00 for lodging\n\
+    \  Effect: Amy owes $50.00, Sandy is owed $50.00"
+    message
+
+let test_apply_failed_add_unchanged _ =
+  let session = make_expense_session () in
+  expect_error
+    (Session.apply session
+       (Command.Add_expense
+          ("Zed", Types.Dining, Money.of_cents 1000, Command.Equal_all, "Lunch")));
+  assert_equal [] (Trip.expenses (Session.trip session))
+
+let test_apply_debts _ =
+  let _, message = apply_ok (apply_expense_session ()) Command.Debts in
+  assert_equal ~printer:Fun.id
+    "Sandy owes Amy $50.00\n  + $50.00  #1 Hotel (Amy paid)" message
+
+let test_apply_debts_after_payment _ =
+  let session, _ =
+    apply_ok (apply_expense_session ())
+      (Command.Add_payment ("Sandy", "Amy", Money.of_cents 2000, "Venmo"))
+  in
+  let _, message = apply_ok session Command.Debts in
+  assert_equal ~printer:Fun.id
+    "Sandy owes Amy $30.00\n\
+    \  + $50.00  #1 Hotel (Amy paid)\n\
+    \  - $20.00  payment #1 Venmo (Sandy paid Amy)"
+    message
+
+let test_apply_debts_empty _ =
+  let _, message = apply_ok (make_session ()) Command.Debts in
+  assert_equal ~printer:Fun.id "No one owes anyone." message
+
+let test_apply_add_bill_effect _ =
+  let session =
+    add_travelers (make_session ()) [ "Amy"; "Sandy"; "Jennifer" ]
+  in
+  let _, message =
+    apply_ok session
+      (Command.AddBill
+         {
+           description = "Dinner";
+           payer = "Amy";
+           category = Types.Dining;
+           bill = command_bill_of_split (sample_bill ());
+         })
+  in
+  assert_equal ~printer:Fun.id
+    "Added bill #1: Dinner\n\
+    \  Amy paid $44.00 for dining\n\
+    \  Effect: Amy is owed $11.73, Sandy owes $5.86, Jennifer owes $5.87"
+    message
+
 (* Suites grouped by command family. *)
 let apply_travelers_suite =
   "Apply / Travelers"
@@ -598,8 +704,23 @@ let apply_balances_suite =
   "Apply / Balances and settle"
   >::: [
          "balances" >:: test_apply_balances;
+         "individual balance" >:: test_apply_balance_of;
+         "balance after payment" >:: test_apply_balance_of_after_payment;
          "settle" >:: test_apply_settle;
          "settle empty" >:: test_apply_settle_empty;
+       ]
+
+let apply_effects_suite =
+  "Apply / Balance effects and debts"
+  >::: [
+         "add expense effect" >:: test_apply_add_expense_effect;
+         "edit expense effect" >:: test_apply_edit_expense_effect;
+         "delete expense effect" >:: test_apply_delete_expense_effect;
+         "failed add leaves trip unchanged" >:: test_apply_failed_add_unchanged;
+         "debts" >:: test_apply_debts;
+         "debts after payment" >:: test_apply_debts_after_payment;
+         "debts with nothing owed" >:: test_apply_debts_empty;
+         "add bill effect" >:: test_apply_add_bill_effect;
        ]
 
 let apply_budget_report_suite =
@@ -628,6 +749,7 @@ let suite =
          apply_payments_suite;
          apply_bills_suite;
          apply_balances_suite;
+         apply_effects_suite;
          apply_budget_report_suite;
          apply_misc_suite;
        ]

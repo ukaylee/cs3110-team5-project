@@ -30,7 +30,9 @@ type bill = {
     [Edit_payment] edits an existing payment. [Delete_expense id] deletes an
     expense by ID. [Delete_payment id] deletes a payment by ID. [List_expenses]
     lists all expenses. [List_payments] lists all payments. [Balances] displays
-    current balances. [Settle] calculates settlement transactions.
+    current balances. [Balance_of person] displays one [person]'s net balance.
+    [Debts] lists every direct pairwise debt with its reasons. [Settle]
+    calculates settlement transactions.
     [Set_category_budget (category, amount, mode)] and
     [Set_person_budget (person, amount, mode)] set category and person budgets
     with a specified mode. [Report] generates a report. [Save] saves the trip.
@@ -66,6 +68,8 @@ type t =
   | List_expenses
   | List_payments
   | Balances
+  | Balance_of of Types.person
+  | Debts
   | Settle
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
@@ -362,6 +366,12 @@ let parse_edit_payment tokens =
           | _ -> Error "Put the optional description after a '|'."))
   | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]"
 
+(** Parse a single-person balance command. *)
+let parse_balance tokens =
+  match tokens with
+  | [ person ] -> Ok (Balance_of person)
+  | _ -> Error "Usage: balance NAME"
+
 (** Parse a terminal command. *)
 let parse input =
   let input = String.trim input in
@@ -373,6 +383,8 @@ let parse input =
   | [ "quit" ] -> Ok Quit
   | [ "expenses" ] -> Ok List_expenses
   | [ "balances" ] -> Ok Balances
+  | "balance" :: rest -> parse_balance rest
+  | [ "debts" ] -> Ok Debts
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
   | [ "expense-count" ] -> Ok Expense_count

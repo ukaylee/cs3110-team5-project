@@ -27,8 +27,9 @@ type bill = {
     tax, tip, and item-level participants. [Edit_expense {...}] edits an
     existing expense. [Delete_expense id] deletes an expense by ID.
     [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions.
-    [Set_category_budget (category, amount, mode)] and
+    [Balance_of person] displays one [person]'s net balance. [Debts] lists every
+    direct pairwise debt with its reasons. [Settle] calculates settlement
+    transactions. [Set_category_budget (category, amount, mode)] and
     [Set_person_budget (person, amount, mode)] set category and person budgets
     with a specified mode. [Report] generates a report. [Save] saves the trip.
     [Help] displays command usage. [Quit] exits the program. *)
@@ -63,6 +64,8 @@ type t =
   | List_expenses
   | List_payments
   | Balances
+  | Balance_of of Types.person
+  | Debts
   | Settle
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
