@@ -40,13 +40,24 @@ let to_string t =
   | Some msg -> Error msg
   | None ->
       let travelers = List.map (fun p -> "traveler " ^ p) (Trip.travelers t) in
+      let mode_text = function
+        | Budget.Soft -> "soft"
+        | Budget.Hard -> "hard"
+      in
       let budgets =
         List.map
-          (fun (c, m) ->
-            Printf.sprintf "budget %s %d"
-              (Types.category_to_string c)
-              (Money.to_cents m))
-          (Trip.budgets t)
+          (fun (category, limit) ->
+            Printf.sprintf "budget category|%s|%d|%s"
+              (Types.category_to_string category)
+              (Money.to_cents limit.Budget.amount)
+              (mode_text limit.Budget.mode))
+          (Budget.category_limits (Trip.budget_state t))
+        @ List.map
+            (fun (person, limit) ->
+              Printf.sprintf "budget person|%s|%d|%s" person
+                (Money.to_cents limit.Budget.amount)
+                (mode_text limit.Budget.mode))
+            (Budget.person_limits (Trip.budget_state t))
       in
       let expense e =
         let shares =
@@ -102,21 +113,38 @@ let split_keyword line =
   | Some i ->
       (String.sub line 0 i, String.sub line (i + 1) (String.length line - i - 1))
 
+let parse_mode = function
+  | "soft" -> Ok Budget.Soft
+  | "hard" -> Ok Budget.Hard
+  | text -> Error (Printf.sprintf "unknown budget mode %s" text)
+
 let parse_budget trip rest =
-  match String.split_on_char ' ' rest with
-  | [ c; amount ] ->
+  match String.split_on_char '|' rest with
+  | [ "category"; category_text; amount_text; mode_text ] ->
       let* category =
         Option.to_result
-          ~none:(Printf.sprintf "unknown category %S" c)
-          (Types.category_of_string c)
+          ~none:(Printf.sprintf "unknown category %S" category_text)
+          (Types.category_of_string category_text)
       in
       let* cents =
         Option.to_result
-          ~none:(Printf.sprintf "bad budget amount %S" amount)
-          (parse_cents amount)
+          ~none:(Printf.sprintf "bad budget amount %S" amount_text)
+          (parse_cents amount_text)
       in
-      Trip.set_budget trip category (Money.of_cents cents)
-  | _ -> Error "expected: budget CATEGORY CENTS"
+      let* mode = parse_mode mode_text in
+      Trip.set_category_budget trip category (Money.of_cents cents) mode
+  | [ "person"; person; amount_text; mode_text ] ->
+      let* cents =
+        Option.to_result
+          ~none:(Printf.sprintf "bad budget amount %S" amount_text)
+          (parse_cents amount_text)
+      in
+      let* mode = parse_mode mode_text in
+      Trip.set_person_budget trip person (Money.of_cents cents) mode
+  | _ ->
+      Error
+        "expected: budget category|CATEGORY|CENTS|MODE or budget \
+         person|NAME|CENTS|MODE"
 
 let parse_share s =
   match String.split_on_char '=' s with

@@ -44,8 +44,13 @@ let delete_payment session id =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
-let set_budget session category amount =
-  match Trip.set_budget session.trip category amount with
+let set_category_budget session category amount mode =
+  match Trip.set_category_budget session.trip category amount mode with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let set_person_budget session person amount mode =
+  match Trip.set_person_budget session.trip person amount mode with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
@@ -208,8 +213,14 @@ let apply session command =
       let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in
       Ok (session, Settle.to_string payments)
-  | Command.Set_budget (category, amount) ->
-      action_with_message (set_budget session category amount) "Budget updated"
+  | Command.Set_category_budget (category, amount, mode) ->
+      action_with_message
+        (set_category_budget session category amount mode)
+        "Category budget updated"
+  | Command.Set_person_budget (person, amount, mode) ->
+      action_with_message
+        (set_person_budget session person amount mode)
+        "Person budget updated"
   | Command.Report ->
       let travelers = Trip.travelers session.trip in
       let expenses = Trip.expenses session.trip in
@@ -238,7 +249,8 @@ let apply session command =
               "  payments";
               "  balances";
               "  settle";
-              "  budget CATEGORY AMOUNT";
+              "  budget category CATEGORY AMOUNT soft|hard";
+              "  budget person NAME AMOUNT soft|hard";
               "  report";
               "  save [FILE]";
               "  help";
