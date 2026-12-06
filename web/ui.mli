@@ -68,6 +68,10 @@ val on_click : #Dom_html.element Js.t -> (unit -> unit) -> unit
 val error_message : string -> Dom_html.divElement Js.t
 (** [error_message text] creates a styled error message displaying [text]. *)
 
+val success_message : string -> Dom_html.divElement Js.t
+(** [success_message text] creates a styled operation success message displaying
+    [text]. *)
+
 val notice : string -> Dom_html.divElement Js.t
 (** [notice text] creates a styled informational notice displaying [text]. *)
 

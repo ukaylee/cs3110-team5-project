@@ -41,6 +41,13 @@ Blank lines between commands are ignored and produce no output.
     budget category CATEGORY AMOUNT soft|hard
     budget person NAME AMOUNT soft|hard
     report
+    expense-count
+    total-spending
+    average-expense
+    largest-expense
+    smallest-expense
+    top-expenses N
+    largest-category
     save [FILE]
     help
     quit

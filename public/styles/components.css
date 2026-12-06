@@ -248,6 +248,14 @@ label.checkbox-option {
   font-size: 13px;
 }
 
+.success-message {
+  color: var(--color-text);
+  border-left: 2px solid var(--color-sage-dark);
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
 .form-field > label {
   display: flex;
   flex-direction: column;

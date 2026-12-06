@@ -1,15 +1,5 @@
 open Trip_tab
 
-(** [category_label category] is the capitalized display name for [category],
-    e.g. ["Dining"]. {!Types.category_to_string} is lowercase, which reads fine
-    in [Storage] but not as a UI label. *)
-let category_label = function
-  | Types.Travel -> "Travel"
-  | Types.Lodging -> "Lodging"
-  | Types.Dining -> "Dining"
-  | Types.Shopping -> "Shopping"
-  | Types.Other -> "Other"
-
 (** [format_shares shares] is a one-line, human-readable rendering of [shares],
     e.g. ["Amy: $10.00, Sandy: $10.00"]. *)
 let format_shares shares =
@@ -39,7 +29,7 @@ let render_expense_row container expense =
   let detail =
     Ui.help_text
       (Printf.sprintf "%s · paid by %s · %s"
-         (category_label (Expense.category expense))
+         (Expense_form.category_label (Expense.category expense))
          (Expense.payer expense)
          (format_shares (Expense.shares expense)))
   in

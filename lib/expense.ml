@@ -11,8 +11,10 @@ let has_duplicate names =
   List.length (List.sort_uniq String.compare names) <> List.length names
 
 let make ~id ~description ~payer ~category ~total ~shares =
+  let description = String.trim description in
   let names = List.map fst shares in
-  if Money.compare total Money.zero <= 0 then
+  if description = "" then Error "an expense needs a description"
+  else if Money.compare total Money.zero <= 0 then
     Error "total must be greater than $0.00"
   else if shares = [] then Error "an expense needs at least one participant"
   else if has_duplicate names then Error "a person is listed more than once"
