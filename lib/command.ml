@@ -68,6 +68,13 @@ type t =
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
+  | Largest_category
   | Save of string option
   | Help
   | Quit
@@ -367,6 +374,19 @@ let parse input =
   | [ "balances" ] -> Ok Balances
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
+  | [ "expense-count" ] -> Ok Expense_count
+  | [ "total-spending" ] -> Ok Total_spending
+  | [ "average-expense" ] -> Ok Average_expense
+  | [ "largest-expense" ] -> Ok Largest_expense
+  | [ "smallest-expense" ] -> Ok Smallest_expense
+  | [ "top-expenses"; n ] ->
+    (try
+       let count = int_of_string n in
+       if count <= 0 then Error "Number of expenses must be positive."
+       else Ok (Top_expenses count)
+     with Failure _ ->
+       Error "Expected a positive integer for top-expenses.")
+  | [ "largest-category" ] -> Ok Largest_category
   | [ "save" ] -> Ok (Save None)
   | [ "save"; path ] -> Ok (Save (Some path))
   | "save" :: _ -> Error "Usage: save [FILE]"

@@ -67,6 +67,13 @@ type t =
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
+  | Largest_category
   | Save of string option
   | Help
   | Quit

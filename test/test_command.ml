@@ -308,6 +308,41 @@ let test_delete_payment_invalid_id _ =
   | Error _ -> ()
   | Ok _ -> assert_failure "Expected an error for invalid ID"
 
+let test_parse_largest_category _ =
+  assert_equal
+    (Ok Command.Largest_category)
+    (Command.parse "largest-category")
+
+let test_parse_expense_count _ =
+  assert_equal (Ok Command.Expense_count)
+    (Command.parse "expense-count")
+
+let test_parse_total_spending _ =
+  assert_equal (Ok Command.Total_spending)
+    (Command.parse "total-spending")
+
+let test_parse_average_expense _ =
+  assert_equal (Ok Command.Average_expense)
+    (Command.parse "average-expense")
+
+let test_parse_largest_expense _ =
+  assert_equal (Ok Command.Largest_expense)
+    (Command.parse "largest-expense")
+
+let test_parse_smallest_expense _ =
+  assert_equal (Ok Command.Smallest_expense)
+    (Command.parse "smallest-expense")
+
+let test_parse_top_expenses _ =
+  assert_equal (Ok (Command.Top_expenses 3))
+    (Command.parse "top-expenses 3")
+
+let test_parse_top_expenses_invalid _ =
+  assert_bool "Expected invalid count to fail"
+    (match Command.parse "top-expenses abc" with
+    | Error _ -> true
+    | Ok _ -> false)
+
 let suite =
   "Command tests"
   >::: [
@@ -351,6 +386,14 @@ let suite =
          >:: test_add_payment_extra_tokens_before_pipe;
          "edit payment invalid id" >:: test_edit_payment_invalid_id;
          "delete payment invalid id" >:: test_delete_payment_invalid_id;
+         "largest category">::test_parse_largest_category;
+         "parse expense count" >:: test_parse_expense_count;
+         "parse total spending" >:: test_parse_total_spending;
+         "parse average expense" >:: test_parse_average_expense;
+         "parse largest expense" >:: test_parse_largest_expense;
+         "parse smallest expense" >:: test_parse_smallest_expense;
+         "parse top expenses" >:: test_parse_top_expenses;
+         "parse top expenses invalid" >:: test_parse_top_expenses_invalid;
        ]
 
 let () = run_test_tt_main suite
