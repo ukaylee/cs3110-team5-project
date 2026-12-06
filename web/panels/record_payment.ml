@@ -13,10 +13,9 @@ type mode =
           [p]. *)
 
 (** [payment_label p] is the one-line summary of [p] shown in the list of
-    recorded payments, e.g. ["#2 Jennifer → Amy · $13.87"]. *)
+    recorded payments, e.g. ["Jennifer → Amy · $13.87"]. *)
 let payment_label p =
-  Printf.sprintf "#%d %s → %s · $%s" (Payment.id p) (Payment.payer p)
-    (Payment.payee p)
+  Printf.sprintf "%s → %s · $%s" (Payment.payer p) (Payment.payee p)
     (Money.to_string (Payment.amount p))
 
 (** [draw ~refresh ~mode ~message] clears the panel and draws, from top to
@@ -40,7 +39,7 @@ let rec draw ~refresh ~mode ~message =
       (match mode with
       | Editing p ->
           Dom_helpers.append container
-            (Ui.notice (Printf.sprintf "Editing payment #%d." (Payment.id p)))
+            (Ui.notice ("Editing payment: " ^ payment_label p))
       | Adding _ -> ());
 
       (* Traveler dropdowns *)
@@ -202,8 +201,9 @@ let rec draw ~refresh ~mode ~message =
                       draw ~refresh ~mode:(Adding None)
                         ~message:
                           (Some
-                             (Printf.sprintf "Deleted payment #%d."
-                                (Payment.id p)))
+                             (match Payment.description p with
+                             | "" -> "Deleted payment: " ^ payment_label p
+                             | d -> "Deleted payment: " ^ d))
                   | Error msg ->
                       Dom_helpers.append feedback (Ui.error_message msg)))
             payments)
