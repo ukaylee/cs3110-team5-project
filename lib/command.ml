@@ -28,8 +28,10 @@ type bill = {
     tax, tip, and item-level participants. [Edit_expense {...}] edits an
     existing expense. [Delete_expense id] deletes an expense by ID.
     [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions. [Set_budget (category, amount)]
-    sets a category budget. [Report] generates a report. [Save] saves the trip.
+    [Settle] calculates settlement transactions.
+    [Set_category_budget (category, amount, mode)] and
+    [Set_person_budget (person, amount, mode)] set category and person budgets
+    with a specified mode. [Report] generates a report. [Save] saves the trip.
     [Help] displays command usage. [Quit] exits the program. *)
 type t =
   | Add_traveler of Types.person
@@ -63,8 +65,16 @@ type t =
   | List_payments
   | Balances
   | Settle
-  | Set_budget of Types.category * Money.t
+  | Set_category_budget of Types.category * Money.t * Budget.mode
+  | Set_person_budget of Types.person * Money.t * Budget.mode
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
+  | Largest_category
   | Save of string option
   | Help
   | Quit
@@ -92,6 +102,14 @@ let parse_category s =
   match Types.category_of_string s with
   | Some c -> Ok c
   | None -> Error ("Unknown category: " ^ s)
+
+(** [parse_budget_mode s] returns the budget mode named by [s], or an error if
+    [s] does not name a supported mode. *)
+let parse_budget_mode s =
+  match String.lowercase_ascii s with
+  | "soft" -> Ok Budget.Soft
+  | "hard" -> Ok Budget.Hard
+  | _ -> Error "Budget mode must be soft or hard."
 
 (** Parse an expense ID. *)
 let parse_id s =
@@ -356,6 +374,19 @@ let parse input =
   | [ "balances" ] -> Ok Balances
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
+  | [ "expense-count" ] -> Ok Expense_count
+  | [ "total-spending" ] -> Ok Total_spending
+  | [ "average-expense" ] -> Ok Average_expense
+  | [ "largest-expense" ] -> Ok Largest_expense
+  | [ "smallest-expense" ] -> Ok Smallest_expense
+  | [ "top-expenses"; n ] ->
+    (try
+       let count = int_of_string n in
+       if count <= 0 then Error "Number of expenses must be positive."
+       else Ok (Top_expenses count)
+     with Failure _ ->
+       Error "Expected a positive integer for top-expenses.")
+  | [ "largest-category" ] -> Ok Largest_category
   | [ "save" ] -> Ok (Save None)
   | [ "save"; path ] -> Ok (Save (Some path))
   | "save" :: _ -> Error "Usage: save [FILE]"
@@ -373,10 +404,21 @@ let parse input =
       match parse_id id with
       | Ok id -> Ok (Delete_payment id)
       | Error msg -> Error msg)
-  | [ "budget"; category; amount ] -> (
-      match (parse_category category, parse_money amount) with
-      | Ok category, Ok amount -> Ok (Set_budget (category, amount))
+  | [ "budget"; "category"; category; amount; mode ] -> (
+      match
+        (parse_category category, parse_money amount, parse_budget_mode mode)
+      with
+      | Ok category, Ok amount, Ok mode ->
+          Ok (Set_category_budget (category, amount, mode))
+      | Error msg, _, _ | _, Error msg, _ | _, _, Error msg -> Error msg)
+  | [ "budget"; "person"; person; amount; mode ] -> (
+      match (parse_money amount, parse_budget_mode mode) with
+      | Ok amount, Ok mode -> Ok (Set_person_budget (person, amount, mode))
       | Error msg, _ | _, Error msg -> Error msg)
+  | "budget" :: _ ->
+      Error
+        "budget category CATEGORY AMOUNT MODE | budget person NAME AMOUNT MODE \
+         (MODE is soft or hard)"
   | "add-expense" :: rest -> parse_add_expense rest
   | "add-bill" :: _ -> parse_add_bill input
   | _ -> Error "Unrecognized command. Type 'help' for available commands."

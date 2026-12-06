@@ -10,7 +10,8 @@ val totals_by_person :
 (** [totals_by_person people expenses] returns the share of [expenses] assigned
     to each person in [people]. *)
 
-val format_report : Types.person list -> Expense.t list -> Budget.t -> string
-(** [format_report people expenses budget] returns a human-readable summary
+val format_report :
+  Types.person list -> Expense.t list -> Budget.t -> string
+(** [format_report people expenses budgets] returns a human-readable summary
     report of per-category spending and budgeting statuses, as well as
-    per-person assigned shares of expenses. *)
+    per-person assigned shares and budgeting statuses. *)
