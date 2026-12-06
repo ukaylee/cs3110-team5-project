@@ -10,7 +10,9 @@
     - [total] is strictly positive;
     - [shares] is nonempty, lists each person at most once, and every share is
       nonnegative;
-    - the shares sum to exactly [total]. *)
+    - the shares sum to exactly [total];
+    - [description] is nonempty and stored after trimming surrounding
+      whitespace. *)
 
 type t
 (** A validated expense. *)
@@ -33,7 +35,8 @@ val id : t -> int
 (** [id e] is the identifier [e] was made with. {!Trip} assigns unique ids. *)
 
 val description : t -> string
-(** [description e] is a short label, e.g. ["Gas station"]. *)
+(** [description e] is a short, nonempty label with no leading or trailing
+    whitespace, e.g. ["Gas station"]. *)
 
 val payer : t -> Types.person
 (** [payer e] is who paid the full [total] up front. *)
