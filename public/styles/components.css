@@ -224,6 +224,27 @@ label.checkbox-option {
   border-bottom: none;
 }
 
+.list-row-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.list-entry {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list-entry:last-child {
+  border-bottom: none;
+}
+
+.list-entry > .help-text {
+  margin-top: 12px;
+}
+
+.list-entry > .help-text + .list-row {
+  padding-top: 4px;
+}
+
 /* Notices */
 
 .notice {
@@ -273,6 +294,32 @@ label.checkbox-option {
   margin-bottom: 8px;
 }
 
+/* Segmented toggle */
+
+.toggle-group {
+  display: inline-flex;
+  margin-bottom: 20px;
+}
+
+.toggle-group button {
+  background-color: var(--color-white);
+  color: var(--color-text);
+  border: 1px solid var(--color-text);
+  padding: 10px 16px;
+}
+
+.toggle-group button + button {
+  border-left: none;
+}
+
+.toggle-group button:hover:not(:disabled) {
+  background-color: var(--color-background);
+}
+
+.toggle-group button.active {
+  background-color: var(--color-text);
+  color: var(--color-white);
+}
 /* Balances */
 
 .balance-amount {

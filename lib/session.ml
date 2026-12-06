@@ -81,10 +81,14 @@ let format_expense expense =
     shares
 
 let format_payment payment =
-  Printf.sprintf "%d: %s pays %s $%s | %s" (Payment.id payment)
-    (Payment.payer payment) (Payment.payee payment)
-    (Money.to_string (Payment.amount payment))
-    (Payment.description payment)
+  let base =
+    Printf.sprintf "%d: %s pays %s $%s" (Payment.id payment)
+      (Payment.payer payment) (Payment.payee payment)
+      (Money.to_string (Payment.amount payment))
+  in
+  match Payment.description payment with
+  | "" -> base
+  | d -> base ^ " | " ^ d
 
 (* formatters subsection end *)
 
@@ -187,7 +191,9 @@ let apply session command =
       | Ok payment ->
           action_with_message
             (add_payment session payment)
-            ("Added payment: " ^ description))
+            (match description with
+            | "" -> "Added payment"
+            | d -> "Added payment: " ^ d))
   | Command.Edit_payment { id; payer; payee; amount; description } -> (
       match Payment.make ~id ~payer ~payee ~amount ~description with
       | Error msg -> Error msg
@@ -196,9 +202,16 @@ let apply session command =
             (edit_payment session payment)
             ("Edited payment: " ^ string_of_int id))
   | Command.Delete_payment id ->
+      let description =
+        match Trip.find_payment session.trip id with
+        | Some p -> Payment.description p
+        | None -> ""
+      in
       action_with_message
         (delete_payment session id)
-        ("Deleted payment: " ^ string_of_int id)
+        (match description with
+        | "" -> "Deleted payment"
+        | d -> "Deleted payment: " ^ d)
   | Command.List_payments ->
       let payments = Trip.payments session.trip in
       let message =
@@ -264,8 +277,8 @@ let apply session command =
               "  edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION";
               "  delete-expense ID";
               "  expenses";
-              "  add-payment PAYER PAYEE AMOUNT | DESCRIPTION";
-              "  edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION";
+              "  add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]";
+              "  edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]";
               "  delete-payment ID";
               "  payments";
               "  balances";

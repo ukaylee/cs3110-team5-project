@@ -474,7 +474,16 @@ let test_apply_delete_payment _ =
   let updated, message = apply_ok session (Command.Delete_payment 1) in
   assert_equal [] (Trip.payments (Session.trip updated));
   assert_equal 1 (List.length (Trip.payments (Session.trip session)));
-  assert_contains message "1"
+  assert_contains message "Gas station"
+
+let test_apply_delete_payment_no_description _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, ""))
+  in
+  let _, message = apply_ok session (Command.Delete_payment 1) in
+  assert_equal ~printer:Fun.id "Deleted payment" message
 
 let test_apply_delete_payment_unknown _ =
   expect_error (Session.apply (make_session ()) (Command.Delete_payment 999))
@@ -569,6 +578,8 @@ let apply_payments_suite =
          "edit payment" >:: test_apply_edit_payment;
          "edit payment nonexistent" >:: test_apply_edit_payment_nonexistent;
          "delete payment" >:: test_apply_delete_payment;
+         "delete payment no description"
+         >:: test_apply_delete_payment_no_description;
          "delete payment unknown" >:: test_apply_delete_payment_unknown;
          "list payments empty" >:: test_apply_list_payments_empty;
          "list payments" >:: test_apply_list_payments;
