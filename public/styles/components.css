@@ -74,6 +74,11 @@ button:focus-visible {
   color: var(--color-accent-darker);
 }
 
+.disabled-section {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Cards */
 
 .card {
@@ -166,6 +171,10 @@ label {
   flex: 1;
 }
 
+.form-feedback {
+  margin-top: 12px;
+}
+
 /* Radio and checkbox groups */
 
 .radio-group,
@@ -190,6 +199,13 @@ label.checkbox-option {
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
+  color: var(--color-text);
+}
+
+.traveler-amount-field > label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
   color: var(--color-text);
 }
 
@@ -253,6 +269,14 @@ label.checkbox-option {
   font-size: 13px;
 }
 
+.success-message {
+  color: var(--color-text);
+  border-left: 2px solid var(--color-sage-dark);
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
 .form-field > label {
   display: flex;
   flex-direction: column;
@@ -296,21 +320,23 @@ label.checkbox-option {
   background-color: var(--color-text);
   color: var(--color-white);
 }
+/* Balances */
 
-/* Budget status */
-
-.budget-status {
-  font-size: 12px;
-  color: var(--color-muted);
-  margin-top: 4px;
-}
-
-.budget-status-warning {
-  color: var(--color-accent-dark);
+.balance-amount {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.budget-status-over {
+.balance-owed {
+  color: var(--color-text);
+}
+
+.balance-owes {
   color: var(--color-accent-darker);
-  font-weight: 700;
+}
+
+.balance-settled {
+  color: var(--color-muted);
+  font-weight: 400;
 }

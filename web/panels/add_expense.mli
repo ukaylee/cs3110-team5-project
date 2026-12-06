@@ -7,8 +7,9 @@
     submit, parses amounts with [Money.of_string], builds the expense with
     [Expense.make] using [Trip.next_id] (equal splits use [Money.split_evenly]),
     and adds it with [Session.add_expense] through [Web_session.update]. On
-    success, calls [refresh ()] and re-renders an empty form. On failure
-    (invalid amount, no participants, exact shares not summing to the total),
-    shows the error message and leaves the session unchanged. *)
+    success, calls [refresh ()], re-renders an empty form from the updated trip,
+    and shows a success message below the button. On failure, shows the error
+    message and leaves the session unchanged. Only the inputs for the selected
+    split method are enabled; the other section is dimmed. *)
 
 include Panel.S

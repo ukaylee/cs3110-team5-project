@@ -44,8 +44,13 @@ let delete_payment session id =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
-let set_budget session category amount =
-  match Trip.set_budget session.trip category amount with
+let set_category_budget session category amount mode =
+  match Trip.set_category_budget session.trip category amount mode with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let set_person_budget session person amount mode =
+  match Trip.set_person_budget session.trip person amount mode with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
@@ -221,14 +226,41 @@ let apply session command =
       let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in
       Ok (session, Settle.to_string payments)
-  | Command.Set_budget (category, amount) ->
-      action_with_message (set_budget session category amount) "Budget updated"
+  | Command.Set_category_budget (category, amount, mode) ->
+      action_with_message
+        (set_category_budget session category amount mode)
+        "Category budget updated"
+  | Command.Set_person_budget (person, amount, mode) ->
+      action_with_message
+        (set_person_budget session person amount mode)
+        "Person budget updated"
   | Command.Report ->
       let travelers = Trip.travelers session.trip in
       let expenses = Trip.expenses session.trip in
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Expense_count ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_expense_count expenses)
+  | Command.Total_spending ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_total_spending expenses)
+  | Command.Average_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_average_expense expenses)
+  | Command.Largest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_expense expenses)
+  | Command.Smallest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_smallest_expense expenses)
+  | Command.Top_expenses n ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_top_expenses n expenses)
+  | Command.Largest_category ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_category expenses)
   | Command.Save _ ->
       Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
@@ -251,8 +283,16 @@ let apply session command =
               "  payments";
               "  balances";
               "  settle";
-              "  budget CATEGORY AMOUNT";
+              "  budget category CATEGORY AMOUNT soft|hard";
+              "  budget person NAME AMOUNT soft|hard";
               "  report";
+              "  expense-count";
+              "  total-spending";
+              "  average-expense";
+              "  largest-expense";
+              "  smallest-expense";
+              "  top-expenses N";
+              "  largest-category";
               "  save [FILE]";
               "  help";
               "  quit";

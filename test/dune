@@ -1,6 +1,7 @@
 (tests
  (names
-  test_budget_report
+  test_budget
+  test_report
   test_money
   test_command
   test_split
@@ -10,6 +11,7 @@
   test_trip
   test_apply
   test_session
+  test_statistics
   test_payment)
  (libraries trip_tab ounit2 qcheck-core qcheck-ounit))
 

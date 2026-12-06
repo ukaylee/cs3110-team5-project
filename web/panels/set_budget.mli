@@ -1,11 +1,9 @@
-(** Dashboard panel for setting category and per-person budgets.
+(** Dashboard panel for setting category and traveler budget.
 
-    The form chooses a category or traveler, a limit, and a soft or hard mode.
-    Saving goes through [Web_session.update]: on success it calls [refresh ()]
-    and re-renders, and on failure it shows the error. Below the form, each
-    category or traveler is listed with its spending, limit and budget status.
-
-    Person budgets and hard limits are disabled until the complex budget backend
-    is merged. *)
+    Displays forms for choosing a category or existing traveler, a monetary
+    amount to set as the limit, and Soft or Hard mode. Shows the currently
+    configured budgets. Successful updates refresh the dashboard and panel,
+    while invalid input or rejected updates display an error and keep the
+    session state as is. *)
 
 include Panel.S

@@ -38,8 +38,16 @@ Blank lines between commands are ignored and produce no output.
     payments
     balances
     settle
-    budget CATEGORY AMOUNT
+    budget category CATEGORY AMOUNT soft|hard
+    budget person NAME AMOUNT soft|hard
     report
+    expense-count
+    total-spending
+    average-expense
+    largest-expense
+    smallest-expense
+    top-expenses N
+    largest-category
     save [FILE]
     help
     quit
