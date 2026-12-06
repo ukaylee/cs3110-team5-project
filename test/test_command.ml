@@ -237,10 +237,20 @@ let test_add_payment_missing_separator _ =
   | Error _ -> ()
   | Ok _ -> assert_failure "Expected an error when separator is missing"
 
-let test_add_payment_missing_description _ =
-  match Command.parse "add-payment Amy Sandy 20.00 |" with
-  | Error _ -> ()
-  | Ok _ -> assert_failure "Expected an error for missing description"
+let test_add_payment_empty_description _ =
+  match parse "add-payment Amy Sandy 20.00 |" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_add_payment_no_description _ =
+  match parse "add-payment Amy Sandy 20.00" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_edit_payment_no_description _ =
+  match parse "edit-payment 3 Amy Sandy 25.00" with
+  | Command.Edit_payment { id = 3; description = ""; _ } -> ()
+  | _ -> assert_failure "Expected Edit_payment with empty description"
 
 let test_add_payment_too_few_args _ =
   match Command.parse "add-payment Amy 20.00 | Gas" with
@@ -296,8 +306,9 @@ let suite =
          "list payments" >:: test_list_payments;
          "add payment invalid money" >:: test_add_payment_invalid_money;
          "add payment missing separator" >:: test_add_payment_missing_separator;
-         "add payment missing description"
-         >:: test_add_payment_missing_description;
+         "add payment empty description" >:: test_add_payment_empty_description;
+         "add payment no description" >:: test_add_payment_no_description;
+         "edit payment no description" >:: test_edit_payment_no_description;
          "add payment too few args" >:: test_add_payment_too_few_args;
          "add payment extra tokens before pipe"
          >:: test_add_payment_extra_tokens_before_pipe;

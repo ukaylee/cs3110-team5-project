@@ -21,9 +21,11 @@ let payment_label p =
 
 (** [draw ~refresh ~mode ~message] clears the panel and draws, from top to
     bottom: the payment form in [mode], [message] as a notice if it is
-    [Some text], and the list of recorded payments with Edit and Delete buttons.
-    Calls [refresh ()] after every successful change to the session. If the trip
-    has fewer than two travelers, draws only a notice. *)
+    [Some text], and the list of recorded payments. Each payment shows its
+    description (if non-empty) above a summary row with Edit and Delete buttons,
+    and a divider separates consecutive payments. Calls [refresh ()] after every
+    successful change to the session. If the trip has fewer than two travelers,
+    draws only a notice. *)
 let rec draw ~refresh ~mode ~message =
   Ui.clear_panel ();
   let container = Ui.panel_content () in
@@ -163,6 +165,11 @@ let rec draw ~refresh ~mode ~message =
       | payments ->
           List.iter
             (fun p ->
+              let entry = Ui.container ~class_name:"list-entry" () in
+
+              if Payment.description p <> "" then
+                Dom_helpers.append entry (Ui.help_text (Payment.description p));
+
               let row = Ui.container ~class_name:"list-row" () in
 
               let label = Ui.container () in
@@ -178,11 +185,8 @@ let rec draw ~refresh ~mode ~message =
 
               Dom_helpers.append row label;
               Dom_helpers.append row buttons;
-              Dom_helpers.append container row;
-
-              if Payment.description p <> "" then
-                Dom_helpers.append container
-                  (Ui.help_text (Payment.description p));
+              Dom_helpers.append entry row;
+              Dom_helpers.append container entry;
 
               Ui.on_click edit_button (fun () ->
                   draw ~refresh ~mode:(Editing p) ~message:None);

@@ -25,12 +25,14 @@ type bill = {
     traveler. [Add_expense (payer, category, amount, split, description)] adds
     an expense with the specified split.
     [AddBill { payer; category; bill; description }] adds an itemized bill with
-    tax, tip, and item-level participants. [Edit_expense {...}] edits an
-    existing expense. [Delete_expense id] deletes an expense by ID.
-    [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions. [Set_budget (category, amount)]
-    sets a category budget. [Report] generates a report. [Save] saves the trip.
-    [Help] displays command usage. [Quit] exits the program. *)
+    tax, tip, and item-level participants. [Add_payment] adds a payment with an
+    optional description. [Edit_expense {...}] edits an existing expense.
+    [Edit_payment] edits an existing payment. [Delete_expense id] deletes an
+    expense by ID. [List_expenses] lists all expenses. [Balances] displays
+    current balances. [Settle] calculates settlement transactions.
+    [Set_budget (category, amount)] sets a category budget. [Report] generates a
+    report. [Save] saves the trip. [Help] displays command usage. [Quit] exits
+    the program. *)
 type t =
   | Add_traveler of Types.person
   | Remove_traveler of Types.person
@@ -309,19 +311,19 @@ let parse_add_payment tokens =
       match parse_money amount with
       | Error msg -> Error msg
       | Ok amount -> (
-          match split_at_pipe rest with
-          | Error msg -> Error msg
-          | Ok (extra_tokens, description_words) ->
-              if extra_tokens <> [] then
-                Error "Unexpected tokens before the '|' separator."
-              else
-                let description = join_words description_words in
-                if description = "" then
-                  Error "Please provide a payment description."
-                else Ok (Add_payment (payer, payee, amount, description))))
-  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT | DESCRIPTION"
+          match rest with
+          | [] -> Ok (Add_payment (payer, payee, amount, ""))
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  Ok
+                    (Add_payment
+                       (payer, payee, amount, join_words description_words)))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]"
 
-(** Parse an edit-payment command.
+(** Parse an edit-payment command. The description is optional.
 
     edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION *)
 let parse_edit_payment tokens =
@@ -330,18 +332,17 @@ let parse_edit_payment tokens =
       match (parse_id id, parse_money amount) with
       | Error msg, _ | _, Error msg -> Error msg
       | Ok id, Ok amount -> (
-          match split_at_pipe rest with
-          | Error msg -> Error msg
-          | Ok (extra_tokens, description_words) ->
-              if extra_tokens <> [] then
-                Error "Unexpected tokens before the '|' separator."
-              else
-                let description = join_words description_words in
-                if description = "" then
-                  Error "Please provide a payment description."
-                else Ok (Edit_payment { id; payer; payee; amount; description })
-          ))
-  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION"
+          match rest with
+          | [] ->
+              Ok (Edit_payment { id; payer; payee; amount; description = "" })
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  let description = join_words description_words in
+                  Ok (Edit_payment { id; payer; payee; amount; description }))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]"
 
 (** Parse a terminal command. *)
 let parse input =

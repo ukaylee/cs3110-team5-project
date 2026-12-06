@@ -213,6 +213,22 @@ label.checkbox-option {
   gap: 12px;
 }
 
+.list-entry {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list-entry:last-child {
+  border-bottom: none;
+}
+
+.list-entry > .help-text {
+  margin-top: 12px;
+}
+
+.list-entry > .help-text + .list-row {
+  padding-top: 4px;
+}
+
 /* Notices */
 
 .notice {
