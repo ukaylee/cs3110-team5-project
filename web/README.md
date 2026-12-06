@@ -222,6 +222,15 @@ Use existing CSS classes before introducing new styles.
 | `notice`             | Informational message                      |
 | `help-text`          | Supplementary instructions                 |
 | `error-message`      | Validation or operation error              |
+| `balance-amount`     | Bold, right-aligned amount in a `list-row` |
+| `balance-owed`       | Amount owed to a traveler                  |
+| `balance-owes`       | Amount a traveler owes (accent color)      |
+| `balance-settled`    | Zero balance (muted)                       |
+| `list-row-actions`      | Group of buttons inside a `list-row`         |
+| `toggle-group`          | Segmented button toggle; mark one `active`   |
+| `budget-status`         | Small muted budget status under a row        |
+| `budget-status-warning` | Budget nearly spent (bold accent)            |
+| `budget-status-over`    | Over budget (bold, darker accent)            |
 
 ## Connecting a Panel
 
