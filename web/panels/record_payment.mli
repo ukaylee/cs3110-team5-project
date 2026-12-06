@@ -1,9 +1,11 @@
-(** Dashboard panel for recording a payment from one traveler to another.
+(** Dashboard panel for recording, editing, deleting, and listing payments
+    between travelers.
 
-    Will show a payer dropdown, a payee dropdown, and an amount, so a payment
-    made in real life (e.g. one from the settle-up list) reduces the balances.
+    The form takes a payer, a payee, an amount, and an optional description.
+    Below it, each recorded payment is listed with Edit and Delete buttons.
+    Payments change balances and settle-up but not the total spent or budgets.
 
-    Blocked: [Session] has no operation for recording payments yet. Until that
-    exists, this panel only shows a placeholder notice. *)
+    Invalid input shows an error and leaves the trip unchanged. With fewer than
+    two travelers, the panel shows only a notice. *)
 
 include Panel.S

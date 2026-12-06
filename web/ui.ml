@@ -86,6 +86,7 @@ let message ~class_name text =
   element
 
 let error_message text = message ~class_name:"error-message" text
+let success_message text = message ~class_name:"success-message" text
 let notice text = message ~class_name:"notice" text
 let help_text text = message ~class_name:"help-text" text
 

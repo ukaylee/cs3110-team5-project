@@ -74,6 +74,11 @@ button:focus-visible {
   color: var(--color-accent-darker);
 }
 
+.disabled-section {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Cards */
 
 .card {
@@ -166,6 +171,10 @@ label {
   flex: 1;
 }
 
+.form-feedback {
+  margin-top: 12px;
+}
+
 /* Radio and checkbox groups */
 
 .radio-group,
@@ -193,6 +202,13 @@ label.checkbox-option {
   color: var(--color-text);
 }
 
+.traveler-amount-field > label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--color-text);
+}
+
 /* Lists */
 
 .list-row {
@@ -206,6 +222,27 @@ label.checkbox-option {
 
 .list-row:last-child {
   border-bottom: none;
+}
+
+.list-row-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.list-entry {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list-entry:last-child {
+  border-bottom: none;
+}
+
+.list-entry > .help-text {
+  margin-top: 12px;
+}
+
+.list-entry > .help-text + .list-row {
+  padding-top: 4px;
 }
 
 /* Notices */
@@ -232,6 +269,14 @@ label.checkbox-option {
   font-size: 13px;
 }
 
+.success-message {
+  color: var(--color-text);
+  border-left: 2px solid var(--color-sage-dark);
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
 .form-field > label {
   display: flex;
   flex-direction: column;
@@ -247,4 +292,51 @@ label.checkbox-option {
 
   margin-top: 28px;
   margin-bottom: 8px;
+}
+
+/* Segmented toggle */
+
+.toggle-group {
+  display: inline-flex;
+  margin-bottom: 20px;
+}
+
+.toggle-group button {
+  background-color: var(--color-white);
+  color: var(--color-text);
+  border: 1px solid var(--color-text);
+  padding: 10px 16px;
+}
+
+.toggle-group button + button {
+  border-left: none;
+}
+
+.toggle-group button:hover:not(:disabled) {
+  background-color: var(--color-background);
+}
+
+.toggle-group button.active {
+  background-color: var(--color-text);
+  color: var(--color-white);
+}
+/* Balances */
+
+.balance-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.balance-owed {
+  color: var(--color-text);
+}
+
+.balance-owes {
+  color: var(--color-accent-darker);
+}
+
+.balance-settled {
+  color: var(--color-muted);
+  font-weight: 400;
 }

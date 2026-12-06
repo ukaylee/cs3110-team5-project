@@ -340,27 +340,48 @@ let test_apply_settle_empty _ =
   assert_equal "Everyone is settled up." message
 
 (* APPLY: budgets and reports *)
-let test_apply_set_budget _ =
+let test_apply_set_category_budget _ =
   let session = make_session () in
   let updated, message =
-    apply_ok session (Command.Set_budget (Types.Dining, Money.of_cents 10000))
+    apply_ok session
+      (Command.Set_category_budget
+         (Types.Dining, Money.of_cents 10000, Budget.Hard))
   in
-  assert_equal (Some 10000)
-    (Option.map Money.to_cents
-       (Budget.get (Trip.budget_state (Session.trip updated)) Types.Dining));
-  assert_contains message "Budget"
+  assert_equal
+    (Some { Budget.amount = Money.of_cents 10000; mode = Budget.Hard })
+    (Budget.get_category_limit
+       (Trip.budget_state (Session.trip updated))
+       Types.Dining);
+  assert_contains message "Category budget updated"
 
-let test_apply_set_budget_negative _ =
+let test_apply_set_person_budget _ =
+  let session = add_travelers (make_session ()) [ "Amy" ] in
+  let updated, message =
+    apply_ok session
+      (Command.Set_person_budget ("Amy", Money.of_cents 5000, Budget.Soft))
+  in
+  assert_equal
+    (Some { Budget.amount = Money.of_cents 5000; mode = Budget.Soft })
+    (Budget.get_person_limit (Trip.budget_state (Session.trip updated)) "Amy");
+  assert_contains message "Person budget updated"
+
+let test_apply_set_category_budget_negative _ =
   expect_error
     (Session.apply (make_session ())
-       (Command.Set_budget (Types.Dining, Money.of_cents (-1))))
+       (Command.Set_category_budget
+          (Types.Dining, Money.of_cents (-1), Budget.Hard)))
+
+let test_apply_set_person_budget_unknown _ =
+  expect_error
+    (Session.apply (make_session ())
+       (Command.Set_person_budget ("Amy", Money.of_cents 5000, Budget.Hard)))
 
 let test_apply_report _ =
   let session = apply_expense_session () in
   let updated, report = apply_ok session Command.Report in
   assert_contains report "EXPENSE REPORT";
-  assert_contains report "Spending by category";
-  assert_contains report "Spending by person";
+  assert_contains report "SPENDING BY CATEGORY";
+  assert_contains report "ASSIGNED SHARES BY TRAVELER";
   assert_contains report "Amy";
   assert_equal
     (Trip.expenses (Session.trip session))
@@ -476,7 +497,16 @@ let test_apply_delete_payment _ =
   let updated, message = apply_ok session (Command.Delete_payment 1) in
   assert_equal [] (Trip.payments (Session.trip updated));
   assert_equal 1 (List.length (Trip.payments (Session.trip session)));
-  assert_contains message "1"
+  assert_contains message "Gas station"
+
+let test_apply_delete_payment_no_description _ =
+  let session = apply_payment_session () in
+  let session, _ =
+    apply_ok session
+      (Command.Add_payment ("Amy", "Sandy", Money.of_cents 2000, ""))
+  in
+  let _, message = apply_ok session (Command.Delete_payment 1) in
+  assert_equal ~printer:Fun.id "Deleted payment" message
 
 let test_apply_delete_payment_unknown _ =
   expect_error (Session.apply (make_session ()) (Command.Delete_payment 999))
@@ -654,6 +684,8 @@ let apply_payments_suite =
          "edit payment" >:: test_apply_edit_payment;
          "edit payment nonexistent" >:: test_apply_edit_payment_nonexistent;
          "delete payment" >:: test_apply_delete_payment;
+         "delete payment no description"
+         >:: test_apply_delete_payment_no_description;
          "delete payment unknown" >:: test_apply_delete_payment_unknown;
          "list payments empty" >:: test_apply_list_payments_empty;
          "list payments" >:: test_apply_list_payments;
@@ -694,8 +726,10 @@ let apply_effects_suite =
 let apply_budget_report_suite =
   "Apply / Budgets and reports"
   >::: [
-         "set budget" >:: test_apply_set_budget;
-         "negative budget" >:: test_apply_set_budget_negative;
+         "set category budget" >:: test_apply_set_category_budget;
+         "set person budget" >:: test_apply_set_person_budget;
+         "negative category budget" >:: test_apply_set_category_budget_negative;
+         "unknown person budget" >:: test_apply_set_person_budget_unknown;
          "report" >:: test_apply_report;
        ]
 

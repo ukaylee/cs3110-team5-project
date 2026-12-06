@@ -90,11 +90,56 @@ let test_edit_expense _ =
       assert_equal "Dinner with friends" description
   | _ -> assert_failure "Expected Edit_expense with updated fields"
 
-let test_budget _ =
-  match parse "budget dining 70.00" with
-  | Command.Set_budget (Types.Dining, amount) ->
-      assert_equal 7000 (Money.to_cents amount)
-  | _ -> assert_failure "Expected Set_budget"
+let test_category_budget_modes _ =
+  List.iter
+    (fun (input, expected_category, expected_cents, expected_mode) ->
+      match parse input with
+      | Command.Set_category_budget (category, amount, mode) ->
+          assert_equal expected_category category;
+          assert_equal expected_cents (Money.to_cents amount);
+          assert_equal expected_mode mode
+      | _ -> assert_failure "Expected Set_category_budget")
+    [
+      ("budget category dining 70.00 hard", Types.Dining, 7000, Budget.Hard);
+      ("budget category travel 3.50 soft", Types.Travel, 350, Budget.Soft);
+    ]
+
+let test_person_budget_modes _ =
+  List.iter
+    (fun (input, expected_person, expected_cents, expected_mode) ->
+      match parse input with
+      | Command.Set_person_budget (person, amount, mode) ->
+          assert_equal expected_person person;
+          assert_equal expected_cents (Money.to_cents amount);
+          assert_equal expected_mode mode
+      | _ -> assert_failure "Expected Set_person_budget")
+    [
+      ("budget person Jennifer 25.00 soft", "Jennifer", 2500, Budget.Soft);
+      ("budget person Amy 10.50 hard", "Amy", 1050, Budget.Hard);
+    ]
+
+let test_budget_invalid_mode _ =
+  List.iter
+    (fun input ->
+      match Command.parse input with
+      | Error "Budget mode must be soft or hard." -> ()
+      | Error message -> assert_failure ("Unexpected error: " ^ message)
+      | Ok _ -> assert_failure "Expected invalid budget mode to be rejected")
+    [ "budget category dining 70.00 strict"; "budget person Amy 10.00 strict" ]
+
+let test_budget_malformed _ =
+  List.iter
+    (fun input ->
+      match Command.parse input with
+      | Error _ -> ()
+      | Ok _ -> assert_failure ("Expected malformed budget command: " ^ input))
+    [
+      "budget dining 70.00";
+      "budget category dining 70.00";
+      "budget person Amy 10.00";
+      "budget category unknown 70.00 hard";
+      "budget person Amy invalid soft";
+    ]
 
 let test_balances _ =
   match parse "balances" with
@@ -254,10 +299,20 @@ let test_add_payment_missing_separator _ =
   | Error _ -> ()
   | Ok _ -> assert_failure "Expected an error when separator is missing"
 
-let test_add_payment_missing_description _ =
-  match Command.parse "add-payment Amy Sandy 20.00 |" with
-  | Error _ -> ()
-  | Ok _ -> assert_failure "Expected an error for missing description"
+let test_add_payment_empty_description _ =
+  match parse "add-payment Amy Sandy 20.00 |" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_add_payment_no_description _ =
+  match parse "add-payment Amy Sandy 20.00" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_edit_payment_no_description _ =
+  match parse "edit-payment 3 Amy Sandy 25.00" with
+  | Command.Edit_payment { id = 3; description = ""; _ } -> ()
+  | _ -> assert_failure "Expected Edit_payment with empty description"
 
 let test_add_payment_too_few_args _ =
   match Command.parse "add-payment Amy 20.00 | Gas" with
@@ -280,6 +335,41 @@ let test_delete_payment_invalid_id _ =
   | Error _ -> ()
   | Ok _ -> assert_failure "Expected an error for invalid ID"
 
+let test_parse_largest_category _ =
+  assert_equal
+    (Ok Command.Largest_category)
+    (Command.parse "largest-category")
+
+let test_parse_expense_count _ =
+  assert_equal (Ok Command.Expense_count)
+    (Command.parse "expense-count")
+
+let test_parse_total_spending _ =
+  assert_equal (Ok Command.Total_spending)
+    (Command.parse "total-spending")
+
+let test_parse_average_expense _ =
+  assert_equal (Ok Command.Average_expense)
+    (Command.parse "average-expense")
+
+let test_parse_largest_expense _ =
+  assert_equal (Ok Command.Largest_expense)
+    (Command.parse "largest-expense")
+
+let test_parse_smallest_expense _ =
+  assert_equal (Ok Command.Smallest_expense)
+    (Command.parse "smallest-expense")
+
+let test_parse_top_expenses _ =
+  assert_equal (Ok (Command.Top_expenses 3))
+    (Command.parse "top-expenses 3")
+
+let test_parse_top_expenses_invalid _ =
+  assert_bool "Expected invalid count to fail"
+    (match Command.parse "top-expenses abc" with
+    | Error _ -> true
+    | Ok _ -> false)
+
 let suite =
   "Command tests"
   >::: [
@@ -292,7 +382,10 @@ let suite =
          "add bill" >:: test_add_bill;
          "delete expense" >:: test_delete_expense;
          "edit expense" >:: test_edit_expense;
-         "budget" >:: test_budget;
+         "category budget modes" >:: test_category_budget_modes;
+         "person budget modes" >:: test_person_budget_modes;
+         "budget invalid mode" >:: test_budget_invalid_mode;
+         "budget malformed" >:: test_budget_malformed;
          "balances" >:: test_balances;
          "balance NAME" >:: test_balance_of;
          "invalid balance usage" >:: test_balance_usage;
@@ -317,13 +410,22 @@ let suite =
          "list payments" >:: test_list_payments;
          "add payment invalid money" >:: test_add_payment_invalid_money;
          "add payment missing separator" >:: test_add_payment_missing_separator;
-         "add payment missing description"
-         >:: test_add_payment_missing_description;
+         "add payment empty description" >:: test_add_payment_empty_description;
+         "add payment no description" >:: test_add_payment_no_description;
+         "edit payment no description" >:: test_edit_payment_no_description;
          "add payment too few args" >:: test_add_payment_too_few_args;
          "add payment extra tokens before pipe"
          >:: test_add_payment_extra_tokens_before_pipe;
          "edit payment invalid id" >:: test_edit_payment_invalid_id;
          "delete payment invalid id" >:: test_delete_payment_invalid_id;
+         "largest category">::test_parse_largest_category;
+         "parse expense count" >:: test_parse_expense_count;
+         "parse total spending" >:: test_parse_total_spending;
+         "parse average expense" >:: test_parse_average_expense;
+         "parse largest expense" >:: test_parse_largest_expense;
+         "parse smallest expense" >:: test_parse_smallest_expense;
+         "parse top expenses" >:: test_parse_top_expenses;
+         "parse top expenses invalid" >:: test_parse_top_expenses_invalid;
        ]
 
 let () = run_test_tt_main suite
