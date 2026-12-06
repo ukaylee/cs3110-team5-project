@@ -17,6 +17,7 @@ type panel =
   | Balances
   | SettleUp
   | Report
+  | Statistics
   | Example
 
 (** Represents the current application screen. [Dashboard panel]

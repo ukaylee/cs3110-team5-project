@@ -25,6 +25,9 @@ val format_expense_count : Expense.t list -> string
 val format_total_spending : Expense.t list -> string
 (** Formats the total spending. *)
 
+val format_expense : Expense.t -> string
+(** Formats the number of expenses. *)
+
 val format_average_expense : Expense.t list -> string
 (** Formats the average expense. *)
 

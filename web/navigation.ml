@@ -11,6 +11,7 @@ type panel =
   | Balances
   | SettleUp
   | Report
+  | Statistics
   | Example
 
 type screen =
@@ -74,6 +75,11 @@ let panels =
     { panel = Balances; title = "Balances"; button_id = "nav-balances" };
     { panel = SettleUp; title = "Settle Up"; button_id = "nav-settle-up" };
     { panel = Report; title = "Report"; button_id = "nav-report" };
+    {
+      panel = Statistics;
+      title = "Trip Statistics";
+      button_id = "nav-statistics";
+    };
     { panel = Example; title = "Example Panel"; button_id = "nav-example" };
   ]
 

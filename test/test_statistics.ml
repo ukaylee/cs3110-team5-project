@@ -232,6 +232,7 @@ let suite =
          "format top expenses empty" >:: test_format_top_expenses_empty;
          "format largest category empty" >:: test_format_largest_category_empty;
          "format largest category" >:: test_format_largest_category;
+         "format largest category combined totals">:: test_largest_category_combined_totals
        ]
 
 let () = run_test_tt_main suite
