@@ -90,11 +90,56 @@ let test_edit_expense _ =
       assert_equal "Dinner with friends" description
   | _ -> assert_failure "Expected Edit_expense with updated fields"
 
-let test_budget _ =
-  match parse "budget dining 70.00" with
-  | Command.Set_budget (Types.Dining, amount) ->
-      assert_equal 7000 (Money.to_cents amount)
-  | _ -> assert_failure "Expected Set_budget"
+let test_category_budget_modes _ =
+  List.iter
+    (fun (input, expected_category, expected_cents, expected_mode) ->
+      match parse input with
+      | Command.Set_category_budget (category, amount, mode) ->
+          assert_equal expected_category category;
+          assert_equal expected_cents (Money.to_cents amount);
+          assert_equal expected_mode mode
+      | _ -> assert_failure "Expected Set_category_budget")
+    [
+      ("budget category dining 70.00 hard", Types.Dining, 7000, Budget.Hard);
+      ("budget category travel 3.50 soft", Types.Travel, 350, Budget.Soft);
+    ]
+
+let test_person_budget_modes _ =
+  List.iter
+    (fun (input, expected_person, expected_cents, expected_mode) ->
+      match parse input with
+      | Command.Set_person_budget (person, amount, mode) ->
+          assert_equal expected_person person;
+          assert_equal expected_cents (Money.to_cents amount);
+          assert_equal expected_mode mode
+      | _ -> assert_failure "Expected Set_person_budget")
+    [
+      ("budget person Jennifer 25.00 soft", "Jennifer", 2500, Budget.Soft);
+      ("budget person Amy 10.50 hard", "Amy", 1050, Budget.Hard);
+    ]
+
+let test_budget_invalid_mode _ =
+  List.iter
+    (fun input ->
+      match Command.parse input with
+      | Error "Budget mode must be soft or hard." -> ()
+      | Error message -> assert_failure ("Unexpected error: " ^ message)
+      | Ok _ -> assert_failure "Expected invalid budget mode to be rejected")
+    [ "budget category dining 70.00 strict"; "budget person Amy 10.00 strict" ]
+
+let test_budget_malformed _ =
+  List.iter
+    (fun input ->
+      match Command.parse input with
+      | Error _ -> ()
+      | Ok _ -> assert_failure ("Expected malformed budget command: " ^ input))
+    [
+      "budget dining 70.00";
+      "budget category dining 70.00";
+      "budget person Amy 10.00";
+      "budget category unknown 70.00 hard";
+      "budget person Amy invalid soft";
+    ]
 
 let test_balances _ =
   match parse "balances" with
@@ -310,7 +355,10 @@ let suite =
          "add bill" >:: test_add_bill;
          "delete expense" >:: test_delete_expense;
          "edit expense" >:: test_edit_expense;
-         "budget" >:: test_budget;
+         "category budget modes" >:: test_category_budget_modes;
+         "person budget modes" >:: test_person_budget_modes;
+         "budget invalid mode" >:: test_budget_invalid_mode;
+         "budget malformed" >:: test_budget_malformed;
          "balances" >:: test_balances;
          "help" >:: test_help;
          "quit" >:: test_quit;

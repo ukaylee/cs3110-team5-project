@@ -1,4 +1,5 @@
-(** A trip: its travelers, logged expenses, and per-category budgets.
+(** A trip: its travelers, logged expenses, and per-category and per-person
+    budgets.
 
     [Trip.t] is the single piece of shared state that {!Session} threads through
     the program. It is {b immutable}: every operation that "changes" a trip
@@ -50,11 +51,10 @@ val add_traveler : t -> Types.person -> (t, string) result
     travelers (see {!Types.person}). *)
 
 val remove_traveler : t -> Types.person -> (t, string) result
-(** [remove_traveler t p] is [Ok t'], where [t'] is [t] without [p]. It is
-    [Error msg] if [p] is not a traveler, or if [p] is the payer of, or has a
-    share in, any expense of [t], or is the payer or payee of any payment of
-    [t]. (The caller must delete or edit those first; this keeps the invariants
-    above true.) *)
+(** [remove_traveler t p] is [Ok t'], where [t'] is [t] without [p] and without
+    any person budget for [p]. It is [Error msg] if [p] is not a traveler, is
+    the payer of or has a share in any expense, or is the payer or payee of any
+    payment. The caller must delete or edit those expenses and payments first. *)
 
 val travelers : t -> Types.person list
 (** [travelers t] is every traveler of [t], in the order they were added. This
@@ -75,15 +75,16 @@ val next_id : t -> int
 val add_expense : t -> Expense.t -> (t, string) result
 (** [add_expense t e] is [Ok t'], where [t'] is [t] with [e] added at the
     {e end} of {!expenses}. It is [Error msg] if the payer of [e] or anyone in
-    its shares is not a traveler of [t], or if [t] already has an expense with
-    the same id as [e]. The payer need not be among the people sharing the
-    expense. *)
+    its shares is not a traveler of [t], [t] already has an expense with the
+    same id as [e], or adding [e] would exceed a hard category or person budget.
+    The payer need not be among the people sharing the expense. *)
 
 val edit_expense : t -> Expense.t -> (t, string) result
 (** [edit_expense t e] is [Ok t'], where [t'] is [t] with the expense whose id
     equals [Expense.id e] replaced by [e], {e in the same position} in
-    {!expenses}. It is [Error msg] if [t] has no expense with that id, or if the
-    payer or anyone in the shares of [e] is not a traveler. *)
+    {!expenses}. It is [Error msg] if [t] has no expense with that id, if the
+    payer or anyone in the shares of [e] is not a traveler, or replacing the
+    expense would exceed a hard category or person budget. *)
 
 val delete_expense : t -> int -> (t, string) result
 (** [delete_expense t id] is [Ok t'], where [t'] is [t] without the expense
@@ -129,17 +130,25 @@ val payments : t -> Payment.t list
 
 (** Budgets *)
 
-val set_budget : t -> Types.category -> Money.t -> (t, string) result
-(** [set_budget t c m] is [Ok t'], where [t'] is [t] with the budget for [c] set
-    to [m], replacing any earlier budget for [c]. It is [Error msg] if [m] is
-    negative. A budget of {!Money.zero} is allowed. *)
+val set_category_budget :
+  t -> Types.category -> Money.t -> Budget.mode -> (t, string) result
+(** [set_category_budget t category amount mode] sets the category budget and
+    mode. It is [Error msg] if [amount] is negative or the proposed hard limit
+    is already exceeded by [t]'s expenses. *)
+
+val set_person_budget :
+  t -> Types.person -> Money.t -> Budget.mode -> (t, string) result
+(** [set_person_budget t person amount mode] sets the budget and mode for
+    [String.trim person]. It is [Error msg] if that name is empty or is not a
+    traveler, [amount] is negative, or the proposed hard limit is already
+    exceeded by [t]'s expenses. *)
 
 val budgets : t -> (Types.category * Money.t) list
 (** [budgets t] is the budget of each category that has one, in the order of
     {!Types.all_categories}. Categories with no budget are omitted. *)
 
 val budget_state : t -> Budget.t
-(** [budget_state t] returns the category-budget state of [t]. *)
+(** [budget_state t] returns the category-budget and person-budget state of [t]. *)
 
 val balances : t -> Balance.t
 (** [balances t] is the net balance of every traveler of [t], after accounting
@@ -148,5 +157,4 @@ val balances : t -> Balance.t
     {!payments} raises its payer's balance and lowers its payee's balance by its
     amount (the same adjustment {!Settle.apply} makes for a settle-up payment).
     This is the balance the [balances] and [settle] commands should use, not
-    {!Balance.compute} directly, so that recorded payments are always reflected.
-*)
+    {!Balance.compute} directly, so that recorded payments are reflected. *)

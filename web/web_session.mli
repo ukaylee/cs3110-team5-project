@@ -12,7 +12,7 @@ val set : Session.t -> unit
 (** [set session] replaces the current session with [session]. *)
 
 val update : (Session.t -> (Session.t, string) result) -> (unit, string) result
-(** [update operation] applies [operation] to the current session.
-    Returns [Ok ()] and replaces the current session with the updated
-    session if the operation succeeds. Returns [Error msg] and leaves
-    the current session unchanged if the operation fails. *)
+(** [update operation] applies [operation] to the current session. Returns
+    [Ok ()] and replaces the current session with the updated session if the
+    operation succeeds. Returns [Error msg] and leaves the current session
+    unchanged if the operation fails. *)

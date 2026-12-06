@@ -59,7 +59,12 @@ let remove_traveler t p =
                  "%s is part of payment %d (%s); delete or edit it first" p
                  (Payment.id pay) (Payment.description pay))
         | None ->
-            Ok { t with travelers = List.filter (fun q -> q <> p) t.travelers })
+            Ok
+              {
+                t with
+                travelers = List.filter (fun q -> q <> p) t.travelers;
+                budgets = Budget.remove_person t.budgets p;
+              })
 
 (* ---------- expenses ---------- *)
 
@@ -80,13 +85,17 @@ let add_expense t e =
           Error
             (Printf.sprintf "an expense with id %d already exists"
                (Expense.id e))
-      | None ->
-          Ok
-            {
-              t with
-              expenses = t.expenses @ [ e ];
-              next_id = max t.next_id (Expense.id e + 1);
-            })
+      | None -> (
+          let updated_expenses = t.expenses @ [ e ] in
+          match Budget.validate_hard_limits t.budgets updated_expenses with
+          | Error message -> Error message
+          | Ok () ->
+              Ok
+                {
+                  t with
+                  expenses = updated_expenses;
+                  next_id = max t.next_id (Expense.id e + 1);
+                }))
 
 let edit_expense t e =
   let id = Expense.id e in
@@ -95,7 +104,10 @@ let edit_expense t e =
   | Some _ ->
       Result.bind (check_people t e) (fun () ->
           let replace old = if Expense.id old = id then e else old in
-          Ok { t with expenses = List.map replace t.expenses })
+          let updated_expenses = List.map replace t.expenses in
+          match Budget.validate_hard_limits t.budgets updated_expenses with
+          | Error message -> Error message
+          | Ok () -> Ok { t with expenses = updated_expenses })
 
 let delete_expense t id =
   match find_expense t id with
@@ -163,17 +175,33 @@ let payments t = t.payments
 let budgets t =
   List.filter_map
     (fun category ->
-      match Budget.get t.budgets category with
+      match Budget.get_category_amount t.budgets category with
       | None -> None
       | Some amount -> Some (category, amount))
     Types.all_categories
 
 let budget_state t = t.budgets
 
-let set_budget t category amount =
-  match Budget.set t.budgets category amount with
+let set_category_budget t category amount mode =
+  match Budget.set_category t.budgets category amount mode with
   | Error message -> Error message
-  | Ok updated_budgets -> Ok { t with budgets = updated_budgets }
+  | Ok updated_budgets -> (
+      match Budget.validate_hard_limits updated_budgets t.expenses with
+      | Error message -> Error message
+      | Ok () -> Ok { t with budgets = updated_budgets })
+
+let set_person_budget t person amount mode =
+  let person = String.trim person in
+  if person = "" then Error "a person's name cannot be empty"
+  else if not (is_traveler t person) then
+    Error (person ^ " is not a traveler on this trip")
+  else
+    match Budget.set_person t.budgets person amount mode with
+    | Error message -> Error message
+    | Ok updated_budgets -> (
+        match Budget.validate_hard_limits updated_budgets t.expenses with
+        | Error message -> Error message
+        | Ok () -> Ok { t with budgets = updated_budgets })
 
 (* ---------- balances ---------- *)
 
