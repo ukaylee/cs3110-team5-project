@@ -1,4 +1,3 @@
-
 open Trip_tab
 open Js_of_ocaml
 
@@ -63,29 +62,38 @@ let render ~refresh:_ =
   in
 
   (* Largest and smallest expenses *)
-  let expense_section =
-    Ui.container ~class_name:"statistics-section" ()
+  let expense_section = Ui.container ~class_name:"statistics-section" () in
+
+  (* [format_optional_expense e] is the text shown inside a statistics card or
+     ["No expenses recorded."] if [e = None]. The card's own title gives the
+     label, so the text doesn't repeat it. *)
+  let format_optional_expense = function
+    | None -> "No expenses recorded."
+    | Some expense -> Statistics.format_expense expense
   in
 
   add_stat_card "Largest Expense"
-    (Statistics.format_largest_expense expenses)
+    (format_optional_expense (Statistics.largest_expense expenses))
     expense_section;
 
   add_stat_card "Smallest Expense"
-    (Statistics.format_smallest_expense expenses)
+    (format_optional_expense (Statistics.smallest_expense expenses))
     expense_section;
 
   (* Largest spending category *)
   add_stat_card "Largest Spending Category"
-    (Statistics.format_largest_category expenses)
+    (match Statistics.largest_category expenses with
+    | None -> "No expenses recorded."
+    | Some category ->
+        Printf.sprintf "%s ($%s)"
+          (Types.category_to_string category)
+          (Money.to_string (Statistics.category_total category expenses)))
     expense_section;
 
   Dom_helpers.append container expense_section;
 
   (* Top five expenses *)
-  let top_section =
-    Ui.container ~class_name:"statistics-section" ()
-  in
+  let top_section = Ui.container ~class_name:"statistics-section" () in
 
   let top_expenses = Statistics.top_expenses 5 expenses in
 
@@ -95,9 +103,8 @@ let render ~refresh:_ =
     | expenses ->
         expenses
         |> List.mapi (fun index expense ->
-               Printf.sprintf "%d. %s"
-                 (index + 1)
-                 (Statistics.format_expense expense))
+            Printf.sprintf "%d. %s" (index + 1)
+              (Statistics.format_expense expense))
         |> String.concat "\n"
   in
 

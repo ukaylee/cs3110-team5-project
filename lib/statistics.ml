@@ -32,7 +32,8 @@ let largest_expense expenses =
              else largest)
            first rest)
 
-(** Returns at most [n] expenses, sorted from largest to smallest. *)
+(** Returns the smallest individual expense, or [None] if [expenses] is empty.
+*)
 let smallest_expense expenses =
   match expenses with
   | [] -> None
@@ -58,6 +59,17 @@ let top_expenses n expenses =
           (Money.to_cents (Expense.total e1)))
     |> List.filteri (fun i _ -> i < n)
 
+(** [category_total category expenses] is the sum of the totals of the expenses
+    in [expenses] whose category is [category], or [Money.zero] if there are
+    none. *)
+let category_total category expenses =
+  List.fold_left
+    (fun acc expense ->
+      if Expense.category expense = category then
+        Money.add acc (Expense.total expense)
+      else acc)
+    Money.zero expenses
+
 (** Returns the category with the highest total spending, if expenses exist.
     Ties are resolved using the order in [Types.all_categories]. *)
 let largest_category expenses =
@@ -66,16 +78,7 @@ let largest_category expenses =
   | _ ->
       let category_totals =
         List.map
-          (fun category ->
-            let total =
-              List.fold_left
-                (fun acc expense ->
-                  if Expense.category expense = category then
-                    Money.add acc (Expense.total expense)
-                  else acc)
-                (Money.of_cents 0) expenses
-            in
-            (category, total))
+          (fun category -> (category, category_total category expenses))
           Types.all_categories
       in
       let largest, _ =
@@ -133,14 +136,6 @@ let format_largest_category expenses =
   match largest_category expenses with
   | None -> "No expenses recorded."
   | Some category ->
-      let total =
-        List.fold_left
-          (fun total expense ->
-            if Expense.category expense = category then
-              Money.add total (Expense.total expense)
-            else total)
-          Money.zero expenses
-      in
       Printf.sprintf "Largest spending category: %s ($%s)"
         (Types.category_to_string category)
-        (Money.to_string total)
+        (Money.to_string (category_total category expenses))
