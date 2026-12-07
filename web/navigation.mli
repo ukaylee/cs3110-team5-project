@@ -15,6 +15,7 @@ type panel =
   | Balances
   | SettleUp
   | Report
+  | Statistics
 
 (** Represents the current application screen. [Dashboard panel] represents the
     dashboard with [panel] selected. *)
