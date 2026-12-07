@@ -3,7 +3,7 @@ open Js_of_ocaml
 
 let show_dashboard () =
   Dashboard.refresh ();
-  Dashboard.select_panel Navigation.Example
+  Dashboard.select_panel Navigation.ManageTravelers
 
 let open_saved_trip () =
   Dom_helpers.hide "welcome-error";

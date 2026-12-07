@@ -36,7 +36,6 @@ let render_panel panel =
   | Navigation.Balances -> View_balances.render ~refresh
   | Navigation.SettleUp -> Settle_up.render ~refresh
   | Navigation.Report -> Trip_report.render ~refresh
-  | Navigation.Example -> Example_panel.render ~refresh
 
 let select_panel panel =
   Navigation.set (Navigation.Dashboard panel);
@@ -64,7 +63,7 @@ let handle_load () =
         | Ok trip ->
             Web_session.set (Session.create trip);
             refresh ();
-            select_panel Navigation.Example)
+            select_panel Navigation.ManageTravelers)
 
 let init () =
   Dom_helpers.on_click "save-trip" handle_save;
