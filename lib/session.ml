@@ -1,59 +1,79 @@
 type t = { trip : Trip.t }
+(** A session wraps the current state of a trip. *)
 
+(** [create trip] creates a session containing [trip]. *)
 let create trip = { trip }
+
+(** [trip session] returns the trip stored in [session]. *)
 let trip session = session.trip
 
 (* ACTIONS *)
+
+(** [add_expense session expense] adds [expense] to the session's trip. *)
 let add_expense session expense =
   match Trip.add_expense session.trip expense with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [add_traveler session person] adds [person] to the session's trip. *)
 let add_traveler session person =
   match Trip.add_traveler session.trip person with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [remove_traveler session person] removes [person] from the session's trip.
+*)
 let remove_traveler session person =
   match Trip.remove_traveler session.trip person with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [delete_expense session id] removes the expense with identifier [id]. *)
 let delete_expense session id =
   match Trip.delete_expense session.trip id with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [edit_expense session expense] replaces the matching expense in the trip. *)
 let edit_expense session expense =
   match Trip.edit_expense session.trip expense with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [add_payment session payment] adds [payment] to the session's trip. *)
 let add_payment session payment =
   match Trip.add_payment session.trip payment with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [edit_payment session payment] replaces the matching payment in the trip. *)
 let edit_payment session payment =
   match Trip.edit_payment session.trip payment with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [delete_payment session id] removes the payment with identifier [id]. *)
 let delete_payment session id =
   match Trip.delete_payment session.trip id with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [set_category_budget session category amount mode] sets the budget for
+    [category] to [amount] with the given [mode]. *)
 let set_category_budget session category amount mode =
   match Trip.set_category_budget session.trip category amount mode with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [set_person_budget session person amount mode] sets the budget for [person]
+    to [amount] with the given [mode]. *)
 let set_person_budget session person amount mode =
   match Trip.set_person_budget session.trip person amount mode with
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+(** [add_bill session description payer category bill] creates an itemized
+    expense from [bill] and adds it to the trip. *)
 let add_bill session description payer category bill =
   let id = Trip.next_id session.trip in
   match Split.itemized id description payer category bill with
@@ -64,12 +84,16 @@ let add_bill session description payer category bill =
 
 (* helpers subsection: formatters for printing *)
 
+(** [format_shares expense] formats each person's share of [expense] as a
+    comma-separated list. *)
 let format_shares expense =
   Expense.shares expense
   |> List.map (fun (person, amount) ->
       Printf.sprintf "%s $%s" person (Money.to_string amount))
   |> String.concat ", "
 
+(** [format_expense expense] formats [expense] for display, including its
+    description, payer, total, and individual shares. *)
 let format_expense expense =
   let shares = format_shares expense in
 
@@ -80,6 +104,8 @@ let format_expense expense =
     (Money.to_string (Expense.total expense))
     shares
 
+(** [format_payment payment] formats [payment] for display, including its
+    description when one is present. *)
 let format_payment payment =
   let base =
     Printf.sprintf "%d: %s pays %s $%s" (Payment.id payment)
@@ -92,6 +118,8 @@ let format_payment payment =
 
 (* formatters subsection end *)
 
+(** [split_equally amount people] divides [amount] evenly among [people].
+    Returns an error when the list is empty or the amount is negative. *)
 let split_equally amount people =
   if people = [] then Error "Cannot split an expense among zero travelers."
   else if Money.compare amount Money.zero < 0 then
@@ -100,11 +128,15 @@ let split_equally amount people =
     let amounts = Money.split_evenly amount (List.length people) in
     Ok (List.combine people amounts)
 
+(** [calculate_shares session amount spec] calculates shares according to
+    [spec], using all trip travelers for [Command.Equal_all]. *)
 let calculate_shares session amount = function
   | Command.Equal_all -> split_equally amount (Trip.travelers session.trip)
   | Command.Equal people -> split_equally amount people
   | Command.Exact shares -> Ok shares
 
+(** [add_split_expense session payer category amount split_spec description]
+    creates and adds an expense with shares calculated from [split_spec]. *)
 let add_split_expense session payer category amount split_spec description =
   let id = Trip.next_id session.trip in
   match calculate_shares session amount split_spec with
@@ -116,6 +148,9 @@ let add_split_expense session payer category amount split_spec description =
       | Error msg -> Error msg
       | Ok expense -> add_expense session expense)
 
+(** [edit_split_expense session id payer category amount split_spec description]
+    creates an updated expense with calculated shares and replaces the expense
+    identified by [id]. *)
 let edit_split_expense session id payer category amount split_spec description =
   match calculate_shares session amount split_spec with
   | Error msg -> Error msg
@@ -142,6 +177,8 @@ let convert_bill (bill : Command.bill) : Split.bill =
     tip = bill.tip;
   }
 
+(** [action_with_message result message] preserves an action's error, or pairs
+    its updated session with [message] on success. *)
 let action_with_message result message =
   match result with
   | Ok updated_session -> Ok (updated_session, message)

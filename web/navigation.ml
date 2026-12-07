@@ -1,3 +1,4 @@
+(** A dashboard panel associated with a navigation button and panel renderer. *)
 type panel =
   | ManageTravelers
   | AddExpense
@@ -13,20 +14,28 @@ type panel =
   | Report
   | Statistics
 
+(** The currently visible application screen, including the selected panel when
+    the dashboard is active. *)
 type screen =
   | Welcome
   | NewTrip
   | Dashboard of panel
 
+(** Display metadata used to build the dashboard navigation. *)
 type panel_info = {
   panel : panel;
   title : string;
   button_id : string;
 }
 
+(** The screen currently displayed by the application. *)
 let current = ref Welcome
+
+(** [get ()] returns the current application screen. *)
 let get () = !current
 
+(** [set screen] updates the current screen and toggles the corresponding
+    screen elements in the DOM. *)
 let set screen =
   current := screen;
 
@@ -44,6 +53,7 @@ let set screen =
       Dom_helpers.show "trip-name";
       Dom_helpers.show "trip-controls"
 
+(** Metadata for every dashboard panel, in navigation order. *)
 let panels =
   [
     {
@@ -81,7 +91,14 @@ let panels =
     };
   ]
 
+(** The available dashboard panels in navigation order. *)
 let all_panels = List.map (fun info -> info.panel) panels
+
+(** [find_panel panel] retrieves the navigation metadata for [panel]. *)
 let find_panel panel = List.find (fun info -> info.panel = panel) panels
+
+(** [panel_title panel] returns the display title associated with [panel]. *)
 let panel_title panel = (find_panel panel).title
+
+(** [button_id panel] returns the HTML ID of [panel]'s navigation button. *)
 let button_id panel = (find_panel panel).button_id

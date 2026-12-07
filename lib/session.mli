@@ -23,8 +23,8 @@ val delete_expense : t -> int -> (t, string) result
 
 val edit_expense : t -> Expense.t -> (t, string) result
 (** [edit_expense session expense] replaces an existing expense with the same
-    identifier as [expense]. This direct operation is implemented; the
-    [Command.Edit_expense] dispatch is not yet implemented. *)
+    identifier as [expense]. The corresponding [Command.Edit_expense] is also
+    handled by {!apply}. *)
 
 val add_payment : t -> Payment.t -> (t, string) result
 (** [add_payment session payment] adds a payment to the trip. *)
