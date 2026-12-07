@@ -1,17 +1,19 @@
+(** An individual bill item and the travelers sharing its cost. *)
 type item = {
   name : string;
   price : Money.t;
   participants : Types.person list;
 }
 
+(** An itemized bill with item prices, tax, and tip. *)
 type bill = {
   items : item list;
   tax : Money.t;
   tip : Money.t;
 }
 
+(** A map from traveler names to accumulated money amounts. *)
 module PersonMap = Map.Make (String)
-(*so we can use a dictionary (map) for list of people*)
 
 (** [has_duplicate names] returns [true] if [names] contains any duplicate
     strings, and [false] otherwise. helper for the validation function. *)
@@ -98,6 +100,10 @@ let allocate_tax_tip tax_and_tip subtotals =
   in
   final_shares
 
+(** [itemized id description payer category bill] creates an expense from a
+    validated itemized bill. Item prices are shared evenly among each item's
+    participants, then tax and tip are allocated proportionally to their
+    subtotals. Returns an error if the bill or resulting expense is invalid. *)
 let itemized id description payer category bill =
   match validate_bill bill with
   | Error msg -> Error msg

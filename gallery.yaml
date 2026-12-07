@@ -1,0 +1,30 @@
+---
+group:
+  - name: Kaylee Ulep
+    netid: klu6
+  - name: Amy Yang
+    netid: aly32
+  - name: Jennifer Ng
+    netid: jn576
+  - name: Elizabeth Chen
+    netid: ec975
+  - name: Sandy Yang
+    netid: syy6
+
+publish: true
+
+title: "Trip Tab"
+git-repo: "https://github.com/ukaylee/cs3110-team5-project"
+demo-video-url: "https://youtu.be/fywJ3XA1Q5E"
+
+desc: >
+  Traveling with friends should be about making memories, not figuring out
+  who owes whom. Trip Tab is a group travel expense management application
+  that lets users track shared expenses, split itemized bills with tax and
+  tip, set personal and category budgets, record payments, and settle debts.
+  Travelers can view spending reports and save their trips to continue
+  managing expenses later. Built in OCaml, Trip Tab features both a terminal
+  interface and an interactive browser dashboard powered by a shared backend.
+  Our team especially enjoyed bringing our backend functionality to life
+  through a browser interface that makes managing group expenses simple
+  and intuitive.

@@ -14,6 +14,11 @@ web/
 ├── dom_helpers.ml
 ├── dom_helpers.mli
 ├── web_session.ml
+├── web_session.mli
+├── web_storage.ml
+├── web_storage.mli
+├── start.ml
+├── start.mli
 ├── navigation.ml
 ├── navigation.mli
 ├── dashboard.ml
@@ -25,9 +30,10 @@ web/
     ├── panel.mli
     ├── example_panel.ml
     ├── example_panel.mli
-    │
     ├── manage_travelers.ml
     ├── manage_travelers.mli
+    ├── expense_form.ml
+    ├── expense_form.mli
     ├── add_expense.ml
     ├── add_expense.mli
     ├── add_bill.ml
@@ -49,6 +55,8 @@ web/
     ├── view_balances.mli
     ├── settle_up.ml
     ├── settle_up.mli
+    ├── view_statistics.ml
+    ├── view_statistics.mli
     ├── trip_report.ml
     └── trip_report.mli
 
@@ -179,6 +187,15 @@ If `render` calls itself, declare it using `let rec`.
 After a successful operation, call `refresh ()` to update the dashboard summary. Rerender the panel if its displayed content needs to change.
 
 If an operation fails, display the error without modifying the session.
+
+## Saving and Loading Trips
+
+Use `Web_storage.save trip` to serialize a trip and initiate a browser download
+named after the trip. Serialization errors are returned to the caller.
+
+Use `Web_storage.load callback` to open a file picker and asynchronously read a
+saved trip. The callback receives either the parsed trip or an error message;
+it is not called if the user cancels the file picker.
 
 ## Input Validation
 
@@ -730,4 +747,4 @@ components, refer to `web/panels/example_panel.ml`.
 - [ ] Verify that successful operations update trip data.
 - [ ] Verify that the dashboard summary refreshes when appropriate.
 - [ ] Verify that switching between panels works.
-- [ ] Include documentation comments in new `.mli` files.
+- [ ] Keep `.mli` API documentation current and document implementation-only helpers in `.ml` files.

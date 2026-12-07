@@ -1,10 +1,14 @@
 open Trip_tab
+
+(** Refreshes the dashboard and opens its traveler-management panel. *)
 open Js_of_ocaml
 
 let show_dashboard () =
   Dashboard.refresh ();
   Dashboard.select_panel Navigation.ManageTravelers
 
+(** Attempts to load a saved trip, displaying an error or opening the dashboard
+    when loading completes. *)
 let open_saved_trip () =
   Dom_helpers.hide "welcome-error";
   Web_storage.load (fun result ->
@@ -16,6 +20,7 @@ let open_saved_trip () =
           Web_session.set (Session.create trip);
           show_dashboard ())
 
+(** Creates a trip from the entered name and opens the dashboard. *)
 let create_trip () =
   let input =
     Dom_html.getElementById_coerce "new-trip-name" Dom_html.CoerceTo.input
@@ -30,6 +35,8 @@ let create_trip () =
   Web_session.set (Session.create trip);
   show_dashboard ()
 
+(** Registers welcome and new-trip screen handlers and displays the welcome
+    screen. *)
 let init () =
   Dom_helpers.on_click "new-trip" (fun () ->
       Dom_helpers.hide "welcome-error";

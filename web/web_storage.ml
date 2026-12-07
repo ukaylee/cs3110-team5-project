@@ -1,6 +1,9 @@
 open Trip_tab
 open Js_of_ocaml
 
+(** Opens a file picker, reads the selected save file asynchronously, and
+    invokes [callback] with the parsed trip or an error. Does nothing if no file
+    is selected. *)
 let load callback =
   let input = Dom_html.createInput Dom_html.document in
   input##setAttribute (Js.string "type") (Js.string "file");
@@ -34,6 +37,9 @@ let load callback =
 
   input##click
 
+(** Serializes [trip] and triggers a browser download named after the trip.
+    Returns a serialization error without starting a download if serialization
+    fails. *)
 let save trip =
   match Storage.to_string trip with
   | Error msg -> Error msg
