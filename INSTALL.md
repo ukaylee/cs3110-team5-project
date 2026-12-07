@@ -14,7 +14,10 @@ contains `dune-project`), unless a step says otherwise.
   tooling assume a Unix shell.
 - **OCaml:** 5.1 or newer, built with Dune 3.24 or newer (set by
   `dune-project`). We developed and tested against OCaml 5.2.0.
-- **Tested setup:** TODO -- see the "Tester" line at the bottom of this file for the exact OS/OCaml version a teammate other than the author verified these instructions against, on a brand-new OPAM switch and a fresh clone
+- **Tested setup:** macOS 15.7.4, OCaml 5.2.0, Dune 3.24.2, OPAM 2.6.1,
+  and Python 3.13.12. Installation was independently tested by a teammate
+  on a fresh repository clone and a new project-local OPAM switch.
+  See the tester record in Section 7 for details.
 
 No external services, accounts, or API keys are required anywhere in this
 project — everything runs locally.
@@ -55,20 +58,15 @@ above, and note it in the "Tester" line below.
 Install the packages the project depends on:
 
 ```bash
-opam install . --deps-only --with-test
-opam install js_of_ocaml-ppx js_of_ocaml-lwt bisect_ppx qcheck-core qcheck-ounit
+opam install dune ounit2 qcheck-core qcheck-ounit js_of_ocaml-ppx js_of_ocaml-lwt
 ```
 
-- The first command reads `trip_tab.opam` (generated from `dune-project`)
-  and installs `dune`, `ounit2`, `qcheck`, and `js_of_ocaml`.
-- The second command installs a handful of packages the project also needs
-  that aren't captured in the generated `.opam` file: `js_of_ocaml-ppx` and
-  `js_of_ocaml-lwt` (used only by the browser build in `web/`),
-  `bisect_ppx` (optional coverage instrumentation on the `lib/` library —
-  safe to install even if you don't plan to run coverage), and
-  `qcheck-core`/`qcheck-ounit` (the randomized-test libraries used by
-  `test/dune`). `unix`, used by `bin/dune`, ships with the compiler and
-  needs no separate install.
+This installs the build system (`dune`), unit and property testing libraries
+(`ounit2`, `qcheck-core`, and `qcheck-ounit`), and packages required by the
+browser interface (`js_of_ocaml-ppx` and `js_of_ocaml-lwt`). OPAM automatically
+installs their transitive dependencies, including `js_of_ocaml` and `lwt`.
+The `unix` library, used by `bin/dune`, ships with the compiler and needs no
+separate installation.
 
 Confirm everything installed cleanly:
 
@@ -106,15 +104,7 @@ end-to-end suite that exercises the compiled terminal executable):
 dune test
 ```
 
-Everything should build with no errors and every test should report `[OK]`.
-If you want to see which lines `dune test` exercised, you can optionally
-run coverage with Bisect (already wired into `lib/dune`):
-
-```bash
-dune test --instrument-with bisect_ppx --force
-bisect-ppx-report html
-open _build/default/_coverage/index.html   # or: xdg-open ... on Linux/WSL
-```
+Everything should build with no errors and all tests should pass.
 
 ## 6. Try it: a short example
 
@@ -190,11 +180,16 @@ Press Ctrl+C in the terminal to stop the local web server when you're done.
 
 ## 7. Tester record
 
-*(To be filled in after a teammate other than the author of this file
-follows these instructions on a brand-new clone and a brand-new OPAM
-switch, and fixes anything that didn't work.)*
-
-- **Tester:** [name]
-- **Operating system:** [e.g. macOS 14.x / Ubuntu 22.04 via WSL2]
-- **OCaml version used:** [e.g. 5.2.0]
-- **Notes/fixes made during testing:** [any step that needed correction]
+- **Tester:** Kaylee Ulep
+- **Operating system:** macOS 15.7.4
+- **OCaml version used:** 5.2.0
+- **Notes/fixes made during testing:** Tested on a fresh repository clone
+  and a new project-local OPAM switch using OPAM 2.6.1, Dune 3.24.2, and
+  Python 3.13.12. The original dependency installation command produced a
+  warning because the repository did not contain a `.opam` package
+  definition file. Updated the installation instructions to explicitly
+  install the required packages. Removed the optional Bisect coverage
+  instructions because the coverage report failed to generate and was not
+  required to run the project. The project built successfully, all
+  automated tests passed, both terminal examples produced the expected
+  results, and the browser interface loaded successfully.
