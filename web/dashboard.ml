@@ -1,6 +1,7 @@
 open Trip_tab
 open Js_of_ocaml
 
+(** Refreshes the dashboard summary from the current trip session. *)
 let refresh () =
   let trip = Web_session.trip () in
   let travelers = Trip.travelers trip in
@@ -12,6 +13,7 @@ let refresh () =
   Dom_helpers.set_text "traveler-count" (string_of_int (List.length travelers));
   Dom_helpers.set_text "expense-count" (string_of_int (List.length expenses))
 
+(** Highlights the navigation button for [selected] and clears other highlights. *)
 let render_navigation selected =
   List.iter
     (fun panel ->
@@ -21,6 +23,7 @@ let render_navigation selected =
     Navigation.all_panels
 (* shows the button as selected *)
 
+(** Updates the panel title and renders the selected dashboard panel. *)
 let render_panel panel =
   Dom_helpers.set_text "panel-title" (Navigation.panel_title panel);
   match panel with
@@ -38,17 +41,20 @@ let render_panel panel =
   | Navigation.Report -> Trip_report.render ~refresh
   | Navigation.Statistics -> View_statistics.render ~refresh
 
+(** Selects [panel], updates the navigation display, and renders its contents. *)
 let select_panel panel =
   Navigation.set (Navigation.Dashboard panel);
   render_navigation panel;
   render_panel panel
 
 (* button handler for save trip *)
+(** Saves the current trip and alerts the user if saving fails. *)
 let handle_save () =
   match Web_storage.save (Web_session.trip ()) with
   | Ok () -> ()
   | Error msg -> Dom_html.window##alert (Js.string msg)
 
+(** Prompts before loading a saved trip, then replaces the session on success. *)
 let handle_load () =
   let confirmed =
     Js.to_bool
@@ -66,6 +72,7 @@ let handle_load () =
             refresh ();
             select_panel Navigation.ManageTravelers)
 
+(** Registers dashboard navigation and save/load button handlers. *)
 let init () =
   Dom_helpers.on_click "save-trip" handle_save;
   Dom_helpers.on_click "load-trip" handle_load;

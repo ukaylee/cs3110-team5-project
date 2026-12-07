@@ -1,5 +1,8 @@
 open Trip_tab
 
+(** Renders the traveler management form and current traveler list. Adds and
+    removes travelers through the current web session, showing errors in the
+    panel and refreshing the dashboard after successful changes. *)
 let rec render ~refresh =
   Ui.clear_panel ();
   let container = Ui.panel_content () in
