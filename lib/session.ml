@@ -29,6 +29,21 @@ let edit_expense session expense =
   | Error msg -> Error msg
   | Ok updated_trip -> Ok { trip = updated_trip }
 
+let add_payment session payment =
+  match Trip.add_payment session.trip payment with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let edit_payment session payment =
+  match Trip.edit_payment session.trip payment with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
+let delete_payment session id =
+  match Trip.delete_payment session.trip id with
+  | Error msg -> Error msg
+  | Ok updated_trip -> Ok { trip = updated_trip }
+
 let set_category_budget session category amount mode =
   match Trip.set_category_budget session.trip category amount mode with
   | Error msg -> Error msg
@@ -64,6 +79,16 @@ let format_expense expense =
     (Expense.payer expense)
     (Money.to_string (Expense.total expense))
     shares
+
+let format_payment payment =
+  let base =
+    Printf.sprintf "%d: %s pays %s $%s" (Payment.id payment)
+      (Payment.payer payment) (Payment.payee payment)
+      (Money.to_string (Payment.amount payment))
+  in
+  match Payment.description payment with
+  | "" -> base
+  | d -> base ^ " | " ^ d
 
 (* formatters subsection end *)
 
@@ -122,6 +147,37 @@ let action_with_message result message =
   | Ok updated_session -> Ok (updated_session, message)
   | Error msg -> Error msg
 
+(** [expense_header action trip id] is ["<action> #<id>: <description>"]
+    followed by an indented ["<payer> paid $<total> for <category>"] line, using
+    the expense with id [id] in [trip]. [action] names what happened and to
+    what, e.g. ["Added expense"] or ["Added bill"]. It is ["<action> #<id>"] if
+    [trip] has no such expense. *)
+let expense_header action trip id =
+  match Trip.find_expense trip id with
+  | None -> Printf.sprintf "%s #%d" action id
+  | Some e ->
+      Printf.sprintf "%s #%d: %s\n  %s paid $%s for %s" action id
+        (Expense.description e) (Expense.payer e)
+        (Money.to_string (Expense.total e))
+        (Types.category_to_string (Expense.category e))
+
+(** [with_balance_change session result header] is [Error msg] if [result] is
+    [Error msg]. If [result] is [Ok s'], it is [Ok (s', msg)], where [msg] is
+    [header s'.trip], a newline, and an indented [Balance.change_to_string] of
+    the difference between [Trip.balances session.trip] and
+    [Trip.balances s'.trip]. *)
+let with_balance_change session result header =
+  match result with
+  | Error msg -> Error msg
+  | Ok updated ->
+      let change =
+        Balance.diff
+          ~before:(Trip.balances session.trip)
+          ~after:(Trip.balances updated.trip)
+      in
+      Ok
+        (updated, header updated.trip ^ "\n  " ^ Balance.change_to_string change)
+
 (** [apply session command] executes [command] on [session]. Returns the updated
     session and a success message, or an error message if the command cannot be
     completed. *)
@@ -136,22 +192,23 @@ let apply session command =
         (remove_traveler session person)
         ("Removed traveler: " ^ person)
   | Command.Add_expense (payer, category, amount, split_spec, description) ->
-      action_with_message
+      let id = Trip.next_id session.trip in
+      with_balance_change session
         (add_split_expense session payer category amount split_spec description)
-        ("Added expense: " ^ description)
+        (fun trip -> expense_header "Added expense" trip id)
   | Command.AddBill { description; payer; category; bill } ->
       let split_bill = convert_bill bill in
-      action_with_message
-        (add_bill session description payer category split_bill)
-        ("Added bill: " ^ description)
+      let id = Trip.next_id session.trip in
+      with_balance_change session
+        (add_bill session description payer category split_bill) (fun trip ->
+          expense_header "Added bill" trip id)
   | Command.Edit_expense { id; payer; category; amount; split; description } ->
-      action_with_message
+      with_balance_change session
         (edit_split_expense session id payer category amount split description)
-        ("Edited expense: " ^ string_of_int id)
+        (fun trip -> expense_header "Edited expense" trip id)
   | Command.Delete_expense id ->
-      action_with_message
-        (delete_expense session id)
-        ("Deleted expense: " ^ string_of_int id)
+      with_balance_change session (delete_expense session id) (fun _ ->
+          expense_header "Deleted expense" session.trip id)
   | Command.List_expenses ->
       let expenses = Trip.expenses session.trip in
       let message =
@@ -159,15 +216,58 @@ let apply session command =
         else expenses |> List.map format_expense |> String.concat "\n"
       in
       Ok (session, message)
+  | Command.Add_payment (payer, payee, amount, description) -> (
+      let id = Trip.next_payment_id session.trip in
+      match Payment.make ~id ~payer ~payee ~amount ~description with
+      | Error msg -> Error msg
+      | Ok payment ->
+          action_with_message
+            (add_payment session payment)
+            (match description with
+            | "" -> "Added payment"
+            | d -> "Added payment: " ^ d))
+  | Command.Edit_payment { id; payer; payee; amount; description } -> (
+      match Payment.make ~id ~payer ~payee ~amount ~description with
+      | Error msg -> Error msg
+      | Ok payment ->
+          action_with_message
+            (edit_payment session payment)
+            ("Edited payment: " ^ string_of_int id))
+  | Command.Delete_payment id ->
+      let description =
+        match Trip.find_payment session.trip id with
+        | Some p -> Payment.description p
+        | None -> ""
+      in
+      action_with_message
+        (delete_payment session id)
+        (match description with
+        | "" -> "Deleted payment"
+        | d -> "Deleted payment: " ^ d)
+  | Command.List_payments ->
+      let payments = Trip.payments session.trip in
+      let message =
+        if payments = [] then "No payments yet."
+        else payments |> List.map format_payment |> String.concat "\n"
+      in
+      Ok (session, message)
   | Command.Balances ->
-      let travelers = Trip.travelers session.trip in
-      let expenses = Trip.expenses session.trip in
-      let balances = Balance.compute travelers expenses in
+      let balances = Trip.balances session.trip in
       Ok (session, Balance.to_string balances)
+  | Command.Balance_of person -> (
+      let balances = Trip.balances session.trip in
+      match Balance.person_to_string balances person with
+      | Error msg -> Error msg
+      | Ok message -> Ok (session, message))
+  | Command.Debts ->
+      let trip = session.trip in
+      Ok
+        ( session,
+          Balance.debts_to_string
+            (Balance.pairwise (Trip.travelers trip) (Trip.expenses trip)
+               (Trip.payments trip)) )
   | Command.Settle ->
-      let travelers = Trip.travelers session.trip in
-      let expenses = Trip.expenses session.trip in
-      let balances = Balance.compute travelers expenses in
+      let balances = Trip.balances session.trip in
       let payments = Settle.payments balances in
       Ok (session, Settle.to_string payments)
   | Command.Set_category_budget (category, amount, mode) ->
@@ -184,6 +284,29 @@ let apply session command =
       let budgets = Trip.budget_state session.trip in
       let report = Report.format_report travelers expenses budgets in
       Ok (session, report)
+  | Command.Expense_count ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_expense_count expenses)
+  | Command.Total_spending ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_total_spending expenses)
+  | Command.Average_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_average_expense expenses)
+  | Command.Largest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_expense expenses)
+  | Command.Smallest_expense ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_smallest_expense expenses)
+  | Command.Top_expenses n ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_top_expenses n expenses)
+  | Command.Largest_category ->
+      let expenses = Trip.expenses session.trip in
+      Ok (session, Statistics.format_largest_category expenses)
+  | Command.Save _ ->
+      Error "save must be handled by the terminal, not Session.apply"
   | Command.Help ->
       Ok
         ( session,
@@ -198,11 +321,25 @@ let apply session command =
               "  edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION";
               "  delete-expense ID";
               "  expenses";
+              "  add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]";
+              "  edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]";
+              "  delete-payment ID";
+              "  payments";
               "  balances";
+              "  balance NAME";
+              "  debts";
               "  settle";
               "  budget category CATEGORY AMOUNT soft|hard";
               "  budget person NAME AMOUNT soft|hard";
               "  report";
+              "  expense-count";
+              "  total-spending";
+              "  average-expense";
+              "  largest-expense";
+              "  smallest-expense";
+              "  top-expenses N";
+              "  largest-category";
+              "  save [FILE]";
               "  help";
               "  quit";
             ] )

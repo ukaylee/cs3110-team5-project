@@ -20,7 +20,9 @@
     satisfies them):
     - traveler names are nonempty and pairwise distinct;
     - expense ids are pairwise distinct;
+    - payment ids are pairwise distinct;
     - the payer of every expense, and every person in its shares, is a traveler;
+    - the payer and payee of every payment are travelers;
     - every budget is nonnegative.
 
     {!Expense.make} deliberately does not check that people belong to a trip;
@@ -50,10 +52,9 @@ val add_traveler : t -> Types.person -> (t, string) result
 
 val remove_traveler : t -> Types.person -> (t, string) result
 (** [remove_traveler t p] is [Ok t'], where [t'] is [t] without [p] and without
-    any person budget for [p]. It is [Error msg] if [p] is not a traveler, or if
-    [p] is the payer of, or has a share in, any expense of [t]. (The caller must
-    delete or edit those expenses first; this keeps the invariants above true.)
-*)
+    any person budget for [p]. It is [Error msg] if [p] is not a traveler, is
+    the payer of or has a share in any expense, or is the payer or payee of any
+    payment. The caller must delete or edit those expenses and payments first. *)
 
 val travelers : t -> Types.person list
 (** [travelers t] is every traveler of [t], in the order they were added. This
@@ -95,6 +96,38 @@ val find_expense : t -> int -> Expense.t option
 val expenses : t -> Expense.t list
 (** [expenses t] is every expense of [t], in the order they were added. *)
 
+(** Payments *)
+
+val next_payment_id : t -> int
+(** [next_payment_id t] is an id that {!add_payment} will accept next. It
+    differs from the id of every payment currently in [t] and from every id used
+    by an earlier {!add_payment} on [t]'s history, so deleting a payment never
+    causes its id to be handed out again. This counter is separate from
+    {!next_id}; a payment and an expense may share the same numeric id without
+    conflict. *)
+
+val add_payment : t -> Payment.t -> (t, string) result
+(** [add_payment t p] is [Ok t'], where [t'] is [t] with [p] added at the
+    {e end} of {!payments}. It is [Error msg] if the payer or payee of [p] is
+    not a traveler of [t], or if [t] already has a payment with the same id as
+    [p]. *)
+
+val edit_payment : t -> Payment.t -> (t, string) result
+(** [edit_payment t p] is [Ok t'], where [t'] is [t] with the payment whose id
+    equals [Payment.id p] replaced by [p], {e in the same position} in
+    {!payments}. It is [Error msg] if [t] has no payment with that id, or if the
+    payer or payee of [p] is not a traveler. *)
+
+val delete_payment : t -> int -> (t, string) result
+(** [delete_payment t id] is [Ok t'], where [t'] is [t] without the payment
+    whose id is [id]. It is [Error msg] if [t] has no such payment. *)
+
+val find_payment : t -> int -> Payment.t option
+(** [find_payment t id] is the payment of [t] with id [id], or [None]. *)
+
+val payments : t -> Payment.t list
+(** [payments t] is every payment of [t], in the order they were added. *)
+
 (** Budgets *)
 
 val set_category_budget :
@@ -115,5 +148,13 @@ val budgets : t -> (Types.category * Money.t) list
     {!Types.all_categories}. Categories with no budget are omitted. *)
 
 val budget_state : t -> Budget.t
-(** [budget_state t] returns the category-budget and person-budget state of [t].
-*)
+(** [budget_state t] returns the category-budget and person-budget state of [t]. *)
+
+val balances : t -> Balance.t
+(** [balances t] is the net balance of every traveler of [t], after accounting
+    for both expenses and recorded payments: first {!Balance.compute} on
+    {!travelers} and {!expenses}, then adjusted so that each payment in
+    {!payments} raises its payer's balance and lowers its payee's balance by its
+    amount (the same adjustment {!Settle.apply} makes for a settle-up payment).
+    This is the balance the [balances] and [settle] commands should use, not
+    {!Balance.compute} directly, so that recorded payments are reflected. *)

@@ -25,14 +25,18 @@ type bill = {
     traveler. [Add_expense (payer, category, amount, split, description)] adds
     an expense with the specified split.
     [AddBill { payer; category; bill; description }] adds an itemized bill with
-    tax, tip, and item-level participants. [Edit_expense {...}] edits an
-    existing expense. [Delete_expense id] deletes an expense by ID.
-    [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions.
+    tax, tip, and item-level participants. [Add_payment] adds a payment with an
+    optional description. [Edit_expense {...}] edits an existing expense.
+    [Edit_payment] edits an existing payment. [Delete_expense id] deletes an
+    expense by ID. [Delete_payment id] deletes a payment by ID. [List_expenses]
+    lists all expenses. [List_payments] lists all payments. [Balances] displays
+    current balances. [Balance_of person] displays one [person]'s net balance.
+    [Debts] lists every direct pairwise debt with its reasons. [Settle]
+    calculates settlement transactions.
     [Set_category_budget (category, amount, mode)] and
     [Set_person_budget (person, amount, mode)] set category and person budgets
-    with a specified mode. [Report] generates a report. [Help] displays command
-    usage. [Quit] exits the program. *)
+    with a specified mode. [Report] generates a report. [Save] saves the trip.
+    [Help] displays command usage. [Quit] exits the program. *)
 type t =
   | Add_traveler of Types.person
   | Remove_traveler of Types.person
@@ -43,6 +47,7 @@ type t =
       bill : bill;
       description : string;
     }
+  | Add_payment of Types.person * Types.person * Money.t * string
   | Edit_expense of {
       id : int;
       payer : Types.person;
@@ -51,13 +56,32 @@ type t =
       split : split_spec;
       description : string;
     }
+  | Edit_payment of {
+      id : int;
+      payer : Types.person;
+      payee : Types.person;
+      amount : Money.t;
+      description : string;
+    }
   | Delete_expense of int
+  | Delete_payment of int
   | List_expenses
+  | List_payments
   | Balances
+  | Balance_of of Types.person
+  | Debts
   | Settle
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
   | Report
+  | Expense_count
+  | Total_spending
+  | Average_expense
+  | Largest_expense
+  | Smallest_expense
+  | Top_expenses of int
+  | Largest_category
+  | Save of string option
   | Help
   | Quit
 
@@ -300,6 +324,54 @@ let parse_edit_expense tokens =
   | _ ->
       Error "Usage: edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION"
 
+(** Parse an add-payment command.
+
+    add-payment PAYER PAYEE AMOUNT | DESCRIPTION *)
+let parse_add_payment tokens =
+  match tokens with
+  | payer :: payee :: amount :: rest -> (
+      match parse_money amount with
+      | Error msg -> Error msg
+      | Ok amount -> (
+          match rest with
+          | [] -> Ok (Add_payment (payer, payee, amount, ""))
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  Ok
+                    (Add_payment
+                       (payer, payee, amount, join_words description_words)))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]"
+
+(** Parse an edit-payment command. The description is optional.
+
+    edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION *)
+let parse_edit_payment tokens =
+  match tokens with
+  | id :: payer :: payee :: amount :: rest -> (
+      match (parse_id id, parse_money amount) with
+      | Error msg, _ | _, Error msg -> Error msg
+      | Ok id, Ok amount -> (
+          match rest with
+          | [] ->
+              Ok (Edit_payment { id; payer; payee; amount; description = "" })
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  let description = join_words description_words in
+                  Ok (Edit_payment { id; payer; payee; amount; description }))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]"
+
+(** Parse a single-person balance command. *)
+let parse_balance tokens =
+  match tokens with
+  | [ person ] -> Ok (Balance_of person)
+  | _ -> Error "Usage: balance NAME"
+
 (** Parse a terminal command. *)
 let parse input =
   let input = String.trim input in
@@ -311,14 +383,38 @@ let parse input =
   | [ "quit" ] -> Ok Quit
   | [ "expenses" ] -> Ok List_expenses
   | [ "balances" ] -> Ok Balances
+  | "balance" :: rest -> parse_balance rest
+  | [ "debts" ] -> Ok Debts
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
+  | [ "expense-count" ] -> Ok Expense_count
+  | [ "total-spending" ] -> Ok Total_spending
+  | [ "average-expense" ] -> Ok Average_expense
+  | [ "largest-expense" ] -> Ok Largest_expense
+  | [ "smallest-expense" ] -> Ok Smallest_expense
+  | [ "top-expenses"; n ] -> (
+      try
+        let count = int_of_string n in
+        if count <= 0 then Error "Number of expenses must be positive."
+        else Ok (Top_expenses count)
+      with Failure _ -> Error "Expected a positive integer for top-expenses.")
+  | [ "largest-category" ] -> Ok Largest_category
+  | [ "save" ] -> Ok (Save None)
+  | [ "save"; path ] -> Ok (Save (Some path))
+  | "save" :: _ -> Error "Usage: save [FILE]"
   | "add-traveler" :: [ person ] -> Ok (Add_traveler person)
   | "remove-traveler" :: [ person ] -> Ok (Remove_traveler person)
   | "edit-expense" :: rest -> parse_edit_expense rest
   | "delete-expense" :: [ id ] -> (
       match parse_id id with
       | Ok id -> Ok (Delete_expense id)
+      | Error msg -> Error msg)
+  | [ "payments" ] -> Ok List_payments
+  | "add-payment" :: rest -> parse_add_payment rest
+  | "edit-payment" :: rest -> parse_edit_payment rest
+  | "delete-payment" :: [ id ] -> (
+      match parse_id id with
+      | Ok id -> Ok (Delete_payment id)
       | Error msg -> Error msg)
   | [ "budget"; "category"; category; amount; mode ] -> (
       match

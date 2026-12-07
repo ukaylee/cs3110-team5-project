@@ -1,8 +1,10 @@
-(** Dashboard panel for setting category and traveler budget.
+(** Dashboard panel for setting category and traveler budgets.
 
-    Displays forms for choosing a category or existing traveler, a monetary
-    amount to set as the limit, and Soft or Hard mode. Shows the currently
-    configured budgets. Successful updates refresh the dashboard and panel,
+    Shows a Category tab and a Traveler tab, opening on Category. Each tab has a
+    form for choosing a category (shown capitalized) or an existing traveler, a
+    monetary amount to set as the limit (surrounding whitespace is ignored), and
+    Soft or Hard mode, followed by the currently configured budgets of that
+    kind. Successful updates refresh the dashboard and redraw the same tab,
     while invalid input or rejected updates display an error and keep the
     session state as is. *)
 

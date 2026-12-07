@@ -146,6 +146,23 @@ let test_balances _ =
   | Command.Balances -> ()
   | _ -> assert_failure "Expected Balances"
 
+let test_balance_of _ =
+  match parse "balance Kaylee" with
+  | Command.Balance_of "Kaylee" -> ()
+  | _ -> assert_failure "Expected Balance_of Kaylee"
+
+let test_balance_usage _ =
+  assert_bool "no name" (Result.is_error (Command.parse "balance"));
+  assert_bool "two names" (Result.is_error (Command.parse "balance Amy Sandy"))
+
+let test_debts _ =
+  match parse "debts" with
+  | Command.Debts -> ()
+  | _ -> assert_failure "Expected Debts"
+
+let test_debts_usage _ =
+  assert_bool "extra word" (Result.is_error (Command.parse "debts Amy"))
+
 let test_help _ =
   match parse "help" with
   | Command.Help -> ()
@@ -223,6 +240,136 @@ let test_add_expense_exact_with_description _ =
       assert_equal "Dinner" description
   | _ -> assert_failure "Expected exact split with Dinner as the description"
 
+let test_save_bare _ =
+  match parse "save" with
+  | Command.Save None -> ()
+  | _ -> assert_failure "Expected Save None"
+
+let test_save_with_path _ =
+  match parse "save trip.save" with
+  | Command.Save (Some "trip.save") -> ()
+  | _ -> assert_failure "Expected Save (Some \"trip.save\")"
+
+let test_save_too_many_args _ =
+  match Command.parse "save a b" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for extra save arguments"
+
+let test_is_quit _ =
+  assert_bool "quit is Quit" (Command.is_quit Command.Quit);
+  assert_bool "help is not Quit" (not (Command.is_quit Command.Help));
+  assert_bool "save is not Quit" (not (Command.is_quit (Command.Save None)))
+(* ---------- payments ---------- *)
+
+let test_add_payment _ =
+  match parse "add-payment Amy Sandy 20.00 | Gas station" with
+  | Command.Add_payment ("Amy", "Sandy", amount, "Gas station") ->
+      assert_equal 2000 (Money.to_cents amount)
+  | _ -> assert_failure "Expected Add_payment"
+
+let test_edit_payment _ =
+  match parse "edit-payment 3 Amy Sandy 25.00 | Corrected Venmo" with
+  | Command.Edit_payment { id; payer; payee; amount; description } ->
+      assert_equal 3 id;
+      assert_equal "Amy" payer;
+      assert_equal "Sandy" payee;
+      assert_equal 2500 (Money.to_cents amount);
+      assert_equal "Corrected Venmo" description
+  | _ -> assert_failure "Expected Edit_payment"
+
+let test_delete_payment _ =
+  match parse "delete-payment 4" with
+  | Command.Delete_payment 4 -> ()
+  | _ -> assert_failure "Expected Delete_payment"
+
+let test_list_payments _ =
+  match parse "payments" with
+  | Command.List_payments -> ()
+  | _ -> assert_failure "Expected List_payments"
+
+(* ---------- payment parsing errors ---------- *)
+
+let test_add_payment_invalid_money _ =
+  match Command.parse "add-payment Amy Sandy abc | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid amount"
+
+let test_add_payment_missing_separator _ =
+  match Command.parse "add-payment Amy Sandy 20.00 Gas station" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error when separator is missing"
+
+let test_add_payment_empty_description _ =
+  match parse "add-payment Amy Sandy 20.00 |" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_add_payment_no_description _ =
+  match parse "add-payment Amy Sandy 20.00" with
+  | Command.Add_payment ("Amy", "Sandy", _, "") -> ()
+  | _ -> assert_failure "Expected Add_payment with empty description"
+
+let test_edit_payment_no_description _ =
+  match parse "edit-payment 3 Amy Sandy 25.00" with
+  | Command.Edit_payment { id = 3; description = ""; _ } -> ()
+  | _ -> assert_failure "Expected Edit_payment with empty description"
+
+let test_add_payment_too_few_args _ =
+  match Command.parse "add-payment Amy 20.00 | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for missing payee"
+
+let test_add_payment_extra_tokens_before_pipe _ =
+  (* Nothing may appear between the amount and '|' for a payment. *)
+  match Command.parse "add-payment Amy Sandy 20.00 extra | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for unexpected tokens"
+
+let test_edit_payment_invalid_id _ =
+  match Command.parse "edit-payment abc Amy Sandy 20.00 | Gas" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid ID"
+
+let test_delete_payment_invalid_id _ =
+  match Command.parse "delete-payment abc" with
+  | Error _ -> ()
+  | Ok _ -> assert_failure "Expected an error for invalid ID"
+
+let test_parse_largest_category _ =
+  assert_equal
+    (Ok Command.Largest_category)
+    (Command.parse "largest-category")
+
+let test_parse_expense_count _ =
+  assert_equal (Ok Command.Expense_count)
+    (Command.parse "expense-count")
+
+let test_parse_total_spending _ =
+  assert_equal (Ok Command.Total_spending)
+    (Command.parse "total-spending")
+
+let test_parse_average_expense _ =
+  assert_equal (Ok Command.Average_expense)
+    (Command.parse "average-expense")
+
+let test_parse_largest_expense _ =
+  assert_equal (Ok Command.Largest_expense)
+    (Command.parse "largest-expense")
+
+let test_parse_smallest_expense _ =
+  assert_equal (Ok Command.Smallest_expense)
+    (Command.parse "smallest-expense")
+
+let test_parse_top_expenses _ =
+  assert_equal (Ok (Command.Top_expenses 3))
+    (Command.parse "top-expenses 3")
+
+let test_parse_top_expenses_invalid _ =
+  assert_bool "Expected invalid count to fail"
+    (match Command.parse "top-expenses abc" with
+    | Error _ -> true
+    | Ok _ -> false)
+
 let suite =
   "Command tests"
   >::: [
@@ -240,6 +387,10 @@ let suite =
          "budget invalid mode" >:: test_budget_invalid_mode;
          "budget malformed" >:: test_budget_malformed;
          "balances" >:: test_balances;
+         "balance NAME" >:: test_balance_of;
+         "invalid balance usage" >:: test_balance_usage;
+         "debts" >:: test_debts;
+         "invalid debts usage" >:: test_debts_usage;
          "help" >:: test_help;
          "quit" >:: test_quit;
          "invalid command" >:: test_invalid_command;
@@ -249,6 +400,32 @@ let suite =
          "missing description" >:: test_missing_description;
          "add_expense_exact_with_description"
          >:: test_add_expense_exact_with_description;
+         "save bare" >:: test_save_bare;
+         "save with path" >:: test_save_with_path;
+         "save too many args" >:: test_save_too_many_args;
+         "is_quit" >:: test_is_quit;
+         "add payment" >:: test_add_payment;
+         "edit payment" >:: test_edit_payment;
+         "delete payment" >:: test_delete_payment;
+         "list payments" >:: test_list_payments;
+         "add payment invalid money" >:: test_add_payment_invalid_money;
+         "add payment missing separator" >:: test_add_payment_missing_separator;
+         "add payment empty description" >:: test_add_payment_empty_description;
+         "add payment no description" >:: test_add_payment_no_description;
+         "edit payment no description" >:: test_edit_payment_no_description;
+         "add payment too few args" >:: test_add_payment_too_few_args;
+         "add payment extra tokens before pipe"
+         >:: test_add_payment_extra_tokens_before_pipe;
+         "edit payment invalid id" >:: test_edit_payment_invalid_id;
+         "delete payment invalid id" >:: test_delete_payment_invalid_id;
+         "largest category">::test_parse_largest_category;
+         "parse expense count" >:: test_parse_expense_count;
+         "parse total spending" >:: test_parse_total_spending;
+         "parse average expense" >:: test_parse_average_expense;
+         "parse largest expense" >:: test_parse_largest_expense;
+         "parse smallest expense" >:: test_parse_smallest_expense;
+         "parse top expenses" >:: test_parse_top_expenses;
+         "parse top expenses invalid" >:: test_parse_top_expenses_invalid;
        ]
 
 let () = run_test_tt_main suite

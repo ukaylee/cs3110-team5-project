@@ -11,7 +11,7 @@ type panel =
   | Balances
   | SettleUp
   | Report
-  | Example
+  | Statistics
 
 type screen =
   | Welcome
@@ -26,7 +26,23 @@ type panel_info = {
 
 let current = ref Welcome
 let get () = !current
-let set screen = current := screen
+
+let set screen =
+  current := screen;
+
+  Dom_helpers.hide "welcome-screen";
+  Dom_helpers.hide "new-trip-screen";
+  Dom_helpers.hide "dashboard-screen";
+  Dom_helpers.hide "trip-name";
+  Dom_helpers.hide "trip-controls";
+
+  match screen with
+  | Welcome -> Dom_helpers.show "welcome-screen"
+  | NewTrip -> Dom_helpers.show "new-trip-screen"
+  | Dashboard _ ->
+      Dom_helpers.show "dashboard-screen";
+      Dom_helpers.show "trip-name";
+      Dom_helpers.show "trip-controls"
 
 let panels =
   [
@@ -58,7 +74,11 @@ let panels =
     { panel = Balances; title = "Balances"; button_id = "nav-balances" };
     { panel = SettleUp; title = "Settle Up"; button_id = "nav-settle-up" };
     { panel = Report; title = "Report"; button_id = "nav-report" };
-    { panel = Example; title = "Example Panel"; button_id = "nav-example" };
+    {
+      panel = Statistics;
+      title = "Trip Statistics";
+      button_id = "nav-statistics";
+    };
   ]
 
 let all_panels = List.map (fun info -> info.panel) panels

@@ -68,4 +68,5 @@ let rec render ~refresh =
   if travelers <> [] then
     Dom_helpers.append container
       (Ui.help_text
-         "Travelers associated with existing expenses cannot be removed.")
+         "Travelers associated with existing expenses or payments cannot be \
+          removed.")

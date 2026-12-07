@@ -3,5 +3,6 @@
 (executable
  (name main)
  (modes js)
- (libraries trip_tab js_of_ocaml)
- (preprocess (pps js_of_ocaml-ppx)))
+ (libraries trip_tab js_of_ocaml js_of_ocaml-lwt lwt)
+ (preprocess
+  (pps js_of_ocaml-ppx)))
