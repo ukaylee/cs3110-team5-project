@@ -118,6 +118,13 @@ After making changes to the frontend, rebuild the browser application and refres
 | `settle` | Calculate settlement payments |
 | `budget CATEGORY AMOUNT` | Set a category budget |
 | `report` | Generate an expense report |
+| `expense-count` | Display the total number of expenses |
+| `total-spending` | Display the total amount spent across all expenses |
+| `average-expense` | Display the average expense amount |
+| `largest-expense` | Display the largest expense |
+| `smallest-expense` | Display the smallest expense |
+| `top-expenses N` | Display the N largest expenses |
+| `largest-category` | Display the category with the highest total spending |
 | `save` | Saves the trip |
 | `help` | Display available commands |
 | `quit` | Exit the application |
