@@ -128,8 +128,6 @@ Refer to `ui.mli` for function signatures and documentation. See below for usage
 
 ## Example Panel
 
-Click the Example button in the header to view. This is a temporary button for dev purposes, to be hidden or removed later for the final submission.
-
 Refer to `web/panels/example_panel.ml` for a working demonstration of:
 
 - Creating inputs and buttons.

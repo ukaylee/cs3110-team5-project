@@ -11,7 +11,6 @@ type panel =
   | Balances
   | SettleUp
   | Report
-  | Example
 
 type screen =
   | Welcome
@@ -74,7 +73,6 @@ let panels =
     { panel = Balances; title = "Balances"; button_id = "nav-balances" };
     { panel = SettleUp; title = "Settle Up"; button_id = "nav-settle-up" };
     { panel = Report; title = "Report"; button_id = "nav-report" };
-    { panel = Example; title = "Example Panel"; button_id = "nav-example" };
   ]
 
 let all_panels = List.map (fun info -> info.panel) panels
