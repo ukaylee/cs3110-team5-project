@@ -25,10 +25,14 @@ type bill = {
     traveler. [Add_expense (payer, category, amount, split, description)] adds
     an expense with the specified split.
     [AddBill { payer; category; bill; description }] adds an itemized bill with
-    tax, tip, and item-level participants. [Edit_expense {...}] edits an
-    existing expense. [Delete_expense id] deletes an expense by ID.
-    [List_expenses] lists all expenses. [Balances] displays current balances.
-    [Settle] calculates settlement transactions.
+    tax, tip, and item-level participants. [Add_payment] adds a payment with an
+    optional description. [Edit_expense {...}] edits an existing expense.
+    [Edit_payment] edits an existing payment. [Delete_expense id] deletes an
+    expense by ID. [Delete_payment id] deletes a payment by ID. [List_expenses]
+    lists all expenses. [List_payments] lists all payments. [Balances] displays
+    current balances. [Balance_of person] displays one [person]'s net balance.
+    [Debts] lists every direct pairwise debt with its reasons. [Settle]
+    calculates settlement transactions.
     [Set_category_budget (category, amount, mode)] and
     [Set_person_budget (person, amount, mode)] set category and person budgets
     with a specified mode. [Report] generates a report. [Save] saves the trip.
@@ -64,6 +68,8 @@ type t =
   | List_expenses
   | List_payments
   | Balances
+  | Balance_of of Types.person
+  | Debts
   | Settle
   | Set_category_budget of Types.category * Money.t * Budget.mode
   | Set_person_budget of Types.person * Money.t * Budget.mode
@@ -327,19 +333,19 @@ let parse_add_payment tokens =
       match parse_money amount with
       | Error msg -> Error msg
       | Ok amount -> (
-          match split_at_pipe rest with
-          | Error msg -> Error msg
-          | Ok (extra_tokens, description_words) ->
-              if extra_tokens <> [] then
-                Error "Unexpected tokens before the '|' separator."
-              else
-                let description = join_words description_words in
-                if description = "" then
-                  Error "Please provide a payment description."
-                else Ok (Add_payment (payer, payee, amount, description))))
-  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT | DESCRIPTION"
+          match rest with
+          | [] -> Ok (Add_payment (payer, payee, amount, ""))
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  Ok
+                    (Add_payment
+                       (payer, payee, amount, join_words description_words)))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]"
 
-(** Parse an edit-payment command.
+(** Parse an edit-payment command. The description is optional.
 
     edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION *)
 let parse_edit_payment tokens =
@@ -348,18 +354,23 @@ let parse_edit_payment tokens =
       match (parse_id id, parse_money amount) with
       | Error msg, _ | _, Error msg -> Error msg
       | Ok id, Ok amount -> (
-          match split_at_pipe rest with
-          | Error msg -> Error msg
-          | Ok (extra_tokens, description_words) ->
-              if extra_tokens <> [] then
-                Error "Unexpected tokens before the '|' separator."
-              else
-                let description = join_words description_words in
-                if description = "" then
-                  Error "Please provide a payment description."
-                else Ok (Edit_payment { id; payer; payee; amount; description })
-          ))
-  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION"
+          match rest with
+          | [] ->
+              Ok (Edit_payment { id; payer; payee; amount; description = "" })
+          | "|" :: _ -> (
+              match split_at_pipe rest with
+              | Error msg -> Error msg
+              | Ok (_, description_words) ->
+                  let description = join_words description_words in
+                  Ok (Edit_payment { id; payer; payee; amount; description }))
+          | _ -> Error "Put the optional description after a '|'."))
+  | _ -> Error "Usage: edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]"
+
+(** Parse a single-person balance command. *)
+let parse_balance tokens =
+  match tokens with
+  | [ person ] -> Ok (Balance_of person)
+  | _ -> Error "Usage: balance NAME"
 
 (** Parse a terminal command. *)
 let parse input =
@@ -372,6 +383,8 @@ let parse input =
   | [ "quit" ] -> Ok Quit
   | [ "expenses" ] -> Ok List_expenses
   | [ "balances" ] -> Ok Balances
+  | "balance" :: rest -> parse_balance rest
+  | [ "debts" ] -> Ok Debts
   | [ "settle" ] -> Ok Settle
   | [ "report" ] -> Ok Report
   | [ "expense-count" ] -> Ok Expense_count
@@ -379,13 +392,12 @@ let parse input =
   | [ "average-expense" ] -> Ok Average_expense
   | [ "largest-expense" ] -> Ok Largest_expense
   | [ "smallest-expense" ] -> Ok Smallest_expense
-  | [ "top-expenses"; n ] ->
-    (try
-       let count = int_of_string n in
-       if count <= 0 then Error "Number of expenses must be positive."
-       else Ok (Top_expenses count)
-     with Failure _ ->
-       Error "Expected a positive integer for top-expenses.")
+  | [ "top-expenses"; n ] -> (
+      try
+        let count = int_of_string n in
+        if count <= 0 then Error "Number of expenses must be positive."
+        else Ok (Top_expenses count)
+      with Failure _ -> Error "Expected a positive integer for top-expenses.")
   | [ "largest-category" ] -> Ok Largest_category
   | [ "save" ] -> Ok (Save None)
   | [ "save"; path ] -> Ok (Save (Some path))

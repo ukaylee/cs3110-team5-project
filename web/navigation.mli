@@ -1,8 +1,7 @@
 (** Tracks the selected application screen and dashboard panel. *)
 
 (** Represents a dashboard panel. Each constructor has exactly one navigation
-    button and one panel module in [web/panels/]. [Example] is a temporary
-    development panel demonstrating the shared [Ui] components. *)
+    button and one panel module in [web/panels/]. *)
 type panel =
   | ManageTravelers
   | AddExpense
@@ -17,7 +16,6 @@ type panel =
   | SettleUp
   | Report
   | Statistics
-  | Example
 
 (** Represents the current application screen. [Dashboard panel] represents the
     dashboard with [panel] selected. *)

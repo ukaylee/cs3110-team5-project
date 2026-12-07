@@ -80,7 +80,6 @@ let panels =
       title = "Trip Statistics";
       button_id = "nav-statistics";
     };
-    { panel = Example; title = "Example Panel"; button_id = "nav-example" };
   ]
 
 let all_panels = List.map (fun info -> info.panel) panels

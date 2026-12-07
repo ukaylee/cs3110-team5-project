@@ -32,11 +32,13 @@ Blank lines between commands are ignored and produce no output.
     edit-expense ID PAYER CATEGORY AMOUNT SPLIT | DESCRIPTION
     delete-expense ID
     expenses
-    add-payment PAYER PAYEE AMOUNT | DESCRIPTION
-    edit-payment ID PAYER PAYEE AMOUNT | DESCRIPTION
+    add-payment PAYER PAYEE AMOUNT [| DESCRIPTION]
+    edit-payment ID PAYER PAYEE AMOUNT [| DESCRIPTION]
     delete-payment ID
     payments
     balances
+    balance NAME
+    debts
     settle
     budget category CATEGORY AMOUNT soft|hard
     budget person NAME AMOUNT soft|hard
@@ -78,7 +80,9 @@ then settle up.
   Type "help" for commands or "quit" to leave.
   Added traveler: Amy
   Added traveler: Sandy
-  Added expense: Lunch
+  Added expense #1: Lunch
+    Amy paid $10.00 for dining
+    Effect: Amy is owed $5.00, Sandy owes $5.00
   Amy is owed $5.00
   Sandy owes $5.00
   Sandy pays Amy $5.00
@@ -91,7 +95,9 @@ Recording a payment reduces what's owed, reflected in balances and settle.
   Type "help" for commands or "quit" to leave.
   Added traveler: Amy
   Added traveler: Sandy
-  Added expense: Lunch
+  Added expense #1: Lunch
+    Amy paid $10.00 for dining
+    Effect: Amy is owed $5.00, Sandy owes $5.00
   Added payment: Venmo
   Amy is settled up
   Sandy is settled up
@@ -127,7 +133,7 @@ Deleting a payment removes it from the list.
   Added traveler: Amy
   Added traveler: Sandy
   Added payment: Gas station
-  Deleted payment: 1
+  Deleted payment: Gas station
   No payments yet.
   Goodbye!
 
@@ -156,7 +162,9 @@ terminal.
   Type "help" for commands or "quit" to leave.
   Added traveler: Amy
   Added traveler: Sandy
-  Added expense: Lunch
+  Added expense #1: Lunch
+    Amy paid $10.00 for dining
+    Effect: Amy is owed $5.00, Sandy owes $5.00
   Saved to trip.save
   Goodbye!
 
@@ -219,4 +227,34 @@ the error and does not forget whatever file was previously remembered.
   Type "help" for commands or "quit" to leave.
   Error: /nonexistent/triptab-cram-dir/x.trip: No such file or directory
   Error: no file to save yet; use 'save FILE'
+  Goodbye!
+
+Each change to expenses shows its effect on balances, and debts explains
+who owes whom directly and why.
+
+  $ printf 'Trip G\nadd-traveler Amy\nadd-traveler Sandy\nadd-traveler Kaylee\nadd-expense Amy dining 30.00 equal all | Dinner\nadd-expense Sandy travel 12.00 equal Sandy Kaylee | Gas\nadd-payment Kaylee Amy 4.00 | Venmo\nedit-expense 2 Sandy travel 20.00 equal Sandy Kaylee | Gas\ndelete-expense 1\ndebts\nsettle\nquit\n' | ../bin/main.exe
+  Trip "Trip G": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Added traveler: Amy
+  Added traveler: Sandy
+  Added traveler: Kaylee
+  Added expense #1: Dinner
+    Amy paid $30.00 for dining
+    Effect: Amy is owed $20.00, Sandy owes $10.00, Kaylee owes $10.00
+  Added expense #2: Gas
+    Sandy paid $12.00 for travel
+    Effect: Sandy is owed $6.00, Kaylee owes $6.00
+  Added payment: Venmo
+  Edited expense #2: Gas
+    Sandy paid $20.00 for travel
+    Effect: Sandy is owed $4.00, Kaylee owes $4.00
+  Deleted expense #1: Dinner
+    Amy paid $30.00 for dining
+    Effect: Amy owes $20.00, Sandy is owed $10.00, Kaylee is owed $10.00
+  Amy owes Kaylee $4.00
+    + $4.00  payment #1 Venmo (Kaylee paid Amy)
+  Kaylee owes Sandy $10.00
+    + $10.00  #2 Gas (Sandy paid)
+  Kaylee pays Sandy $6.00
+  Amy pays Sandy $4.00
   Goodbye!
