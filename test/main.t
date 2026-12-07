@@ -258,3 +258,48 @@ who owes whom directly and why.
   Kaylee pays Sandy $6.00
   Amy pays Sandy $4.00
   Goodbye!
+
+An itemized bill splits item prices among their participants and allocates tax
+and tip proportionally. A successful payment edit is reflected in the listing.
+
+  $ printf 'Bill Trip\nadd-traveler Amy\nadd-traveler Sandy\nadd-bill Amy dining tax=0.03 tip=0.03 | Dinner | Pasta 10.00 Amy, Sandy | Salad 5.00 Sandy\nexpenses\nadd-payment Sandy Amy 1.00 | Advance\nedit-payment 1 Amy Sandy 2.00 | Reimbursement\npayments\nquit\n' | ../bin/main.exe
+  Trip "Bill Trip": 0 traveler(s), 0 expense(s).
+  Type "help" for commands or "quit" to leave.
+  Added traveler: Amy
+  Added traveler: Sandy
+  Added bill #1: Dinner
+    Amy paid $15.06 for dining
+    Effect: Amy is owed $10.04, Sandy owes $10.04
+  1: Dinner | Paid by Amy | Total: $15.06
+     Shares: Amy $5.02, Sandy $10.04
+  Added payment: Advance
+  Edited payment: 1
+  1: Amy pays Sandy $2.00 | Reimbursement
+  Goodbye!
+
+Exact splits, budgets, reports, and spending statistics are available through
+the terminal command interface.
+
+  $ printf 'Budget Trip\nadd-traveler Amy\nadd-traveler Sandy\nbudget category dining 20.00 soft\nbudget person Amy 10.00 soft\nadd-expense Amy dining 18.00 exact Amy=12.00 Sandy=6.00 | Dinner\nexpense-count\ntotal-spending\naverage-expense\nlargest-expense\nsmallest-expense\ntop-expenses 1\nlargest-category\nreport\nquit\n' | ../bin/main.exe | grep -E 'Category budget updated|Person budget updated|Added expense|Amy paid|Effect:|Number of expenses|Total spending|Average expense|Largest expense|Smallest expense|Top expenses|Dinner - dining|Largest spending category|TRIP EXPENSE REPORT|SPENDING BY CATEGORY|\[Dining\]|APPROACHING LIMIT|ASSIGNED SHARES BY TRAVELER|Amy ~|OVERBUDGET|Sandy ~|Goodbye'
+  Category budget updated
+  Person budget updated
+  Added expense #1: Dinner
+    Amy paid $18.00 for dining
+    Effect: Amy is owed $6.00, Sandy owes $6.00
+  Number of expenses: 1
+  Total spending: $18.00
+  Average expense: $18.00
+  Largest expense: Dinner - dining ($18.00)
+  Smallest expense: Dinner - dining ($18.00)
+  Top expenses:
+  Dinner - dining ($18.00)
+  Largest spending category: dining ($18.00)
+  TRIP EXPENSE REPORT
+  SPENDING BY CATEGORY
+  [Dining]
+    Status    APPROACHING LIMIT - $2.00 remaining
+  ASSIGNED SHARES BY TRAVELER
+  Amy ~
+    Status    OVERBUDGET by $2.00
+  Sandy ~
+  Goodbye!
