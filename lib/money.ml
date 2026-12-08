@@ -1,4 +1,5 @@
 type t = int
+(** AF: the integer [n] is the amount of [n] cents. RI: none. *)
 
 let zero = 0
 let of_cents c = c
@@ -12,6 +13,8 @@ let to_string m =
   let cents = Int64.rem magnitude 100L in
   Printf.sprintf "%s%Ld.%02Ld" (if negative then "-" else "") dollars cents
 
+(** [is_digits s] is whether [s] is nonempty and contains only the characters
+    ['0'] to ['9']. *)
 let is_digits s = s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s
 
 let of_string s =
