@@ -7,8 +7,6 @@ TripTab provides two interfaces that share the same underlying OCaml backend:
 - **Command-line interface (CLI):** Manage trip expenses through terminal commands.
 - **Browser interface:** Manage trip expenses through an interactive dashboard with forms, buttons, and visual summaries.
 
-The browser interface is currently under development.
-
 ## CS 3110 Team Project: Team 5 - Team Slay
 
 ### Team Members
@@ -28,14 +26,15 @@ The browser interface is currently under development.
 - **Balance calculations:** View each traveler's net balance based on what they paid and owe, for everyone or one traveler at a time. Adding, editing, or deleting an expense shows how it changed each traveler's balance.
 - **Pairwise debts:** See who owes whom directly, and which expenses and payments caused each debt.
 - **Settlements:** Calculate payments needed to settle debts between travelers.
-- **Budget tracking:** Set spending budgets for different expense categories.
+- **Budget tracking:** Set spending budgets per expense category or per traveler. Soft budgets warn as spending approaches the limit; hard budgets reject expenses that would exceed it.
 - **Expense reports:** View summaries of spending by category and traveler.
+- **Spending statistics:** View the expense count, total and average spending, the largest and smallest expenses, the top N expenses, and the highest-spending category.
 - **Recorded payments:** Log actual payments between travelers so balances and settlements reflect money that has already changed hands.
-- **Data persistence:** Save and load trip data.
+- **Data persistence:** Save and load trip data: to a file from the CLI, or by downloading and uploading a save file in the browser.
 
 ## Getting Started
 
-Make sure OCaml, OPAM, and Dune are installed.
+Make sure OCaml, OPAM, and Dune are installed. See [INSTALL.md](INSTALL.md) for detailed installation instructions.
 
 All commands below should be run from the root directory of the project.
 
@@ -64,6 +63,12 @@ dune exec bin/main.exe
 Enter commands directly into the terminal to manage your trip.
 
 Enter `help` to display the available commands.
+
+To resume a previously saved trip, load it at startup:
+
+```bash
+dune exec bin/main.exe -- --load FILE
+```
 
 ### Option 2: Browser Interface
 
@@ -107,8 +112,8 @@ After making changes to the frontend, rebuild the browser application and refres
 | `add-bill PAYER CATEGORY tax=X tip=Y \| DESCRIPTION \| ITEM PRICE PEOPLE` | Add an itemized bill |
 | `edit-expense ID PAYER CATEGORY AMOUNT SPLIT \| DESCRIPTION` | Edit an expense |
 | `delete-expense ID` | Delete an expense |
-| `add-payment PAYER PAYEE AMOUNT \| DESCRIPTION` | Record a payment between travelers |
-| `edit-payment ID PAYER PAYEE AMOUNT \| DESCRIPTION` | Edit a recorded payment |
+| `add-payment PAYER PAYEE AMOUNT [\| DESCRIPTION]` | Record a payment between travelers |
+| `edit-payment ID PAYER PAYEE AMOUNT [\| DESCRIPTION]` | Edit a recorded payment |
 | `delete-payment ID` | Delete a recorded payment |
 | `expenses` | List all expenses |
 | `payments` | List all recorded payments |
@@ -116,7 +121,8 @@ After making changes to the frontend, rebuild the browser application and refres
 | `balance NAME` | Display one traveler's net balance |
 | `debts` | List who owes whom directly, with the expenses and payments behind each debt |
 | `settle` | Calculate settlement payments |
-| `budget CATEGORY AMOUNT` | Set a category budget |
+| `budget category CATEGORY AMOUNT soft\|hard` | Set a soft or hard category budget |
+| `budget person NAME AMOUNT soft\|hard` | Set a soft or hard budget for one traveler |
 | `report` | Generate an expense report |
 | `expense-count` | Display the total number of expenses |
 | `total-spending` | Display the total amount spent across all expenses |
@@ -125,9 +131,18 @@ After making changes to the frontend, rebuild the browser application and refres
 | `smallest-expense` | Display the smallest expense |
 | `top-expenses N` | Display the N largest expenses |
 | `largest-category` | Display the category with the highest total spending |
-| `save` | Saves the trip |
+| `save [FILE]` | Save the trip to `FILE`, or to the file it was last loaded from or saved to |
 | `help` | Display available commands |
 | `quit` | Exit the application |
+
+Command arguments:
+
+- `CATEGORY` is one of `travel`, `lodging`, `dining`, `shopping`, or `other`.
+- `AMOUNT` is a dollar amount with at most two decimal places, such as `12`, `12.5`, or `12.50`.
+- `SPLIT` is one of:
+  - `equal all`: split equally among all travelers.
+  - `equal NAME...`: split equally among the listed travelers.
+  - `exact NAME=AMOUNT...`: assign each listed traveler an exact amount. The amounts must add up to the total.
 
 The browser interface uses interactive components instead of requiring users to enter these commands manually.
 
@@ -144,6 +159,8 @@ The browser interface uses interactive components instead of requiring users to 
 │   ├── panels/       # Individual dashboard panel modules
 │   └── README.md     # Frontend development documentation
 ├── dune-project
+├── AUTHORS.md
+├── INSTALL.md        # Installation instructions
 └── README.md
 ```
 
