@@ -1,5 +1,5 @@
 type t = { trip : Trip.t }
-(** A session wraps the current state of a trip. *)
+(** AF: A session wraps the current state of a trip as [{trip}]. RI: none. *)
 
 (** [create trip] creates a session containing [trip]. *)
 let create trip = { trip }

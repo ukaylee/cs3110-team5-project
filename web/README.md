@@ -83,8 +83,6 @@ Open `http://localhost:8000` in your browser.
 
 ## Creating a Panel
 
-All panels already have stub files.
-
 Never name a new module the same as a module in `lib/`, because `open Trip_tab` will shadow it.
 
 Each panel should have its own `.ml` and `.mli` file inside `web/panels/`.
@@ -126,6 +124,7 @@ Use the `Ui` module whenever possible to maintain consistent styling across pane
 | `labeled_option` | Groups a checkbox or radio button with a label.        |
 | `on_click`       | Registers a click callback.                            |
 | `error_message`  | Creates a styled error message.                        |
+| `success_message`| Creates a styled success message.                      |
 | `notice`         | Creates an informational notice.                       |
 | `help_text`      | Creates supplementary instructions.                    |
 | `container`      | Creates a generic container with optional CSS classes. |
@@ -147,7 +146,7 @@ Refer to `web/panels/example_panel.ml` for a working demonstration of:
 - Displaying errors and notices.
 - Resetting a panel.
 
-The example panel is for development purposes only and does not modify trip or session data.
+The example panel is for development purposes only. It is not connected to the dashboard navigation and does not modify trip or session data.
 
 ## Accessing Trip Data
 
@@ -229,23 +228,24 @@ Use existing CSS classes before introducing new styles.
 | `card-sage`          | Sage-colored card background               |
 | `form-field`         | Labeled input                              |
 | `form-actions`       | Group of action buttons                    |
+| `form-feedback`      | Container for a form's error or success messages |
+| `traveler-amount-field` | Per-traveler amount input row           |
 | `checkbox-group`     | Group of checkboxes                        |
 | `checkbox-option`    | Labeled checkbox                           |
 | `radio-group`        | Group of radio buttons                     |
 | `radio-option`       | Labeled radio button                       |
 | `list-row`           | Row of displayed information               |
+| `list-entry`         | Entry within a list of displayed items     |
 | `notice`             | Informational message                      |
 | `help-text`          | Supplementary instructions                 |
 | `error-message`      | Validation or operation error              |
+| `success-message`    | Successful operation confirmation          |
 | `balance-amount`     | Bold, right-aligned amount in a `list-row` |
 | `balance-owed`       | Amount owed to a traveler                  |
 | `balance-owes`       | Amount a traveler owes (accent color)      |
 | `balance-settled`    | Zero balance (muted)                       |
 | `list-row-actions`      | Group of buttons inside a `list-row`         |
 | `toggle-group`          | Segmented button toggle; mark one `active`   |
-| `budget-status`         | Small muted budget status under a row        |
-| `budget-status-warning` | Budget nearly spent (bold accent)            |
-| `budget-status-over`    | Over budget (bold, darker accent)            |
 
 ## Connecting a Panel
 

@@ -15,9 +15,13 @@ type limit = {
   amount : Money.t;
   mode : mode;
 }
+(** A spending limit for one category or one person. *)
 
 type t
+(** The budgets for one trip, with at most one limit per category and at most
+    one limit per person. *)
 
+(** Represents how spending compares with a limit. *)
 type status =
   | Unbudgeted
   | Within_budget of Money.t

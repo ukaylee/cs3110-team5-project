@@ -3,10 +3,18 @@ let ( let* ) = Result.bind
 
 (* ---------- saving ---------- *)
 
-(* Characters that would make a line ambiguous. *)
+(** [bad_text s] is [true] iff [s] contains a newline or ['|'], which would make
+    a line ambiguous. This tells us whether [s] can't be written into a save
+    file as free text. *)
 let bad_text s = String.contains s '\n' || String.contains s '|'
+
+(** [bad_name s] is [true] iff [bad_text s] is true, or if [s] contains either
+    [','] or ['=']. This tells us whether [s] can't be saved as a traveler's
+    name. *)
 let bad_name s = bad_text s || String.contains s ',' || String.contains s '='
 
+(** [check label bad s] verifies whether the string [s] can be saved before
+    anything is written, or if it is unsafe and should be refused. *)
 let check label bad s =
   if bad s then
     Error
@@ -93,11 +101,13 @@ let to_string t =
 
 let is_digit c = c >= '0' && c <= '9'
 
-(* [parse_cents s] is the nonnegative integer written in [s], if [s] is nothing
-   but digits. *)
+(** [parse_cents s] is the nonnegative integer written in [s], if [s] is nothing
+    but digits. *)
 let parse_cents s =
   if s <> "" && String.for_all is_digit s then int_of_string_opt s else None
 
+(** [map_result f xs] applies [f] to every element of [xs] and returns all the
+    results, or the first error if any element fails. *)
 let rec map_result f = function
   | [] -> Ok []
   | x :: rest ->
@@ -105,19 +115,24 @@ let rec map_result f = function
       let* ys = map_result f rest in
       Ok (y :: ys)
 
-(* [split_keyword line] is the first word of [line] and everything after the
-   first space. *)
+(** [split_keyword line] is the first word of [line] and everything after the
+    first space. *)
 let split_keyword line =
   match String.index_opt line ' ' with
   | None -> (line, "")
   | Some i ->
       (String.sub line 0 i, String.sub line (i + 1) (String.length line - i - 1))
 
+(** [parse_mode s] is [Ok Budget.Soft] if [s] is ["soft"], [Ok Budget.Hard] if
+    [s] is ["hard"], and [Error msg] otherwise. *)
 let parse_mode = function
   | "soft" -> Ok Budget.Soft
   | "hard" -> Ok Budget.Hard
   | text -> Error (Printf.sprintf "unknown budget mode %s" text)
 
+(** [parse_budget trip rest] restores one saved category or person budget onto
+    [trip]. Returns an error if the line is malformed or the budget is refused.
+*)
 let parse_budget trip rest =
   match String.split_on_char '|' rest with
   | [ "category"; category_text; amount_text; mode_text ] ->
@@ -146,6 +161,8 @@ let parse_budget trip rest =
         "expected: budget category|CATEGORY|CENTS|MODE or budget \
          person|NAME|CENTS|MODE"
 
+(** [parse_share s] reads one entry of a share list and returns the person and
+    the amount they owe. *)
 let parse_share s =
   match String.split_on_char '=' s with
   | [ person; amount ] -> (
@@ -154,6 +171,9 @@ let parse_share s =
       | None -> Error (Printf.sprintf "bad share amount %S" amount))
   | _ -> Error (Printf.sprintf "bad share %S (expected person=cents)" s)
 
+(** [parse_expense trip rest] restores one saved expense onto [trip], keeping
+    its original id. Returns an error if the line is malformed or the expense is
+    invalid. *)
 let parse_expense trip rest =
   match String.split_on_char '|' rest with
   | [ f_id; payer; f_category; f_total; description; f_shares ] ->
@@ -186,6 +206,9 @@ let parse_expense trip rest =
         (Printf.sprintf "expected 6 fields separated by '|' but found %d"
            (List.length fields))
 
+(** [parse_payment trip rest] restores one saved repayment onto [trip], keeping
+    its original id. Returns an error if the line is malformed or the payment is
+    invalid. *)
 let parse_payment trip rest =
   match String.split_on_char '|' rest with
   | [ f_id; payer; payee; f_amount; description ] ->
@@ -234,6 +257,8 @@ let parse_line trip phase line =
       Ok (trip, 2)
   | other -> Error (Printf.sprintf "unknown line type %S" other)
 
+(** [strip_cr l] removes a trailing ['\r'] from [l], so files with Windows line
+    endings still load. *)
 let strip_cr l =
   let n = String.length l in
   if n > 0 && l.[n - 1] = '\r' then String.sub l 0 (n - 1) else l

@@ -6,12 +6,18 @@
 
 open Trip_tab
 
+(** [usage ()] prints the command-line usage to standard error and exits with
+    status 1. *)
 let usage () =
   prerr_endline "Usage: main.exe [--load FILE]";
   exit 1
 
+(** [interactive] is [true] iff standard input is a terminal rather than a pipe
+    or file. *)
 let interactive = Unix.isatty Unix.stdin
 
+(** [prompt text] prints [text] to standard output without a newline and flushes
+    it, when [interactive] is true. Piped input produces no prompts. *)
 let prompt text =
   if interactive then (
     print_string text;

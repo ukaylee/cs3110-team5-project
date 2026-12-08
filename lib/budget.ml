@@ -20,6 +20,12 @@ type t = {
   categories : (Types.category * limit option) list;
   people : (Types.person * limit) list;
 }
+(** AF: [{categories; people}] is the set of budgets in which category [c] has
+    limit [l] iff [(c, Some l)] is in [categories], and person [p] has limit [l]
+    iff [(p, l)] is in [people]. A category paired with [None] has no limit. RI:
+    [categories] has exactly one entry per category in [Types.all_categories];
+    the names in [people] are trimmed, nonempty and pairwise distinct; every
+    [amount] is nonnegative. *)
 
 type status =
   | Unbudgeted
@@ -105,8 +111,8 @@ let set_person budgets person amount mode =
     Ok { budgets with people }
 
 (** [remove_person budgets person] removes the budget for [String.trim person],
-    if one exists. If there is no such budget, it returns [budgets]
-    unchanged. *)
+    if one exists. If there is no such budget, it returns [budgets] unchanged.
+*)
 let remove_person budgets person =
   let person = String.trim person in
   { budgets with people = List.remove_assoc person budgets.people }
