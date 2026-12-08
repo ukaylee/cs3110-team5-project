@@ -1,8 +1,7 @@
 open Trip_tab
-
-(** Refreshes the dashboard and opens its traveler-management panel. *)
 open Js_of_ocaml
 
+(** Refreshes the dashboard and opens its traveler-management panel. *)
 let show_dashboard () =
   Dashboard.refresh ();
   Dashboard.select_panel Navigation.ManageTravelers

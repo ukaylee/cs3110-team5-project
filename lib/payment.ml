@@ -5,6 +5,10 @@ type t = {
   amount : Money.t;
   description : string;
 }
+(** AF: [{id; payer; payee; amount; description}] is a payment of [amount] from
+    [payer] to [payee], identified by [id] and labelled with [description]. RI:
+    [amount] is positive and the [payer] is a different traveler than the
+    [payee]. [description] may be empty. *)
 
 let make ~id ~payer ~payee ~amount ~description =
   if Money.compare amount Money.zero <= 0 then

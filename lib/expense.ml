@@ -6,7 +6,15 @@ type t = {
   total : Money.t;
   shares : (Types.person * Money.t) list;
 }
+(** AF: [{id; description; payer; category; total; shares}] is an expense of
+    amount [total] in [category], paid by [payer], where each [(p, m)] in
+    [shares] means traveler [p] owes share [m] of the [total]. RI: [description]
+    is trimmed and nonempty; [total] is a positive money amount; [shares] is
+    nonempty, with no repeated person and no negative amount, and its amounts
+    sum to exactly [total]. *)
 
+(** [has_duplicate names] is whether a name appears more than once in [names].
+*)
 let has_duplicate names =
   List.length (List.sort_uniq String.compare names) <> List.length names
 

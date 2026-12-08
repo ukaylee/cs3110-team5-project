@@ -7,6 +7,16 @@ type t = {
   next_id : int; (* never lowered, so deleted expense ids are not reused *)
   next_payment_id : int; (* separate counter; never lowered *)
 }
+(** AF:
+    [{name; travelers; expenses; payments; budgets; next_id; next_payment_id}]
+    is the trip called [name] with travelers listed in [travelers], expenses in
+    [expenses], payments in [payments], and spending limits in [budgets].
+    [next_id] and [next_payment_id] are the ids the next new expense and payment
+    will get. RI: traveler names are nonempty and pairwise distinct; expense ids
+    and payment ids are pairwise distinct; the payer and payee of each payment
+    are in [travelers]; every budget is nonnegative; [next_id] is greater than
+    every previous expense id and [next_payment_id] is greater than every
+    previous payment id. *)
 
 let create ~name =
   {
